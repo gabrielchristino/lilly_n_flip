@@ -1,0 +1,19 @@
+# Build outputs
+*.exe
+*.com
+*.res
+
+# Blender autosave/backups
+*.blend1
+*.blend2
+
+# Local/editor/system files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Archives and generated local data
+*.zip
+*.swp
+*.dat

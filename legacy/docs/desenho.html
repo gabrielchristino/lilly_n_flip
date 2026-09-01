@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor de Polígonos (320x200) - Importar e Desenhar</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e1e1e;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        h2 {
+            margin-bottom: 5px;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            border: 2px solid #555;
+            background-color: #000;
+            width: 640px;
+            height: 400px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            image-rendering: pixelated;
+        }
+
+        #coords-tooltip {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #4ec9b0;
+            padding: 4px 8px;
+            font-family: monospace;
+            font-size: 13px;
+            border: 1px solid #555;
+            pointer-events: none;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 420px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #2d2d2d;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #555;
+        }
+
+        .controls label {
+            font-size: 13px;
+        }
+
+        .controls select {
+            flex: 1;
+            padding: 5px;
+            background: #1e1e1e;
+            color: #fff;
+            border: 1px solid #555;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .import-section {
+            background: #2d2d2d;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 180px;
+            background-color: #2d2d2d;
+            color: #4ec9b0;
+            border: 1px solid #555;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 8px;
+            resize: none;
+            box-sizing: border-box;
+        }
+
+        .import-section textarea {
+            height: 70px;
+            color: #ce9178;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            flex: 1;
+            padding: 8px;
+            background-color: #007acc;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        button:hover {
+            background-color: #005999;
+        }
+
+        button.success {
+            background-color: #28a745;
+        }
+        button.success:hover {
+            background-color: #218838;
+        }
+
+        button.warning {
+            background-color: #d9534f;
+        }
+        button.warning:hover {
+            background-color: #c9302c;
+        }
+
+        button.secondary {
+            background-color: #c5c5c5;
+            color: #000;
+        }
+
+        button.secondary:hover {
+            background-color: #a6a6a6;
+        }
+
+        p {
+            font-size: 11px;
+            color: #aaa;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Editor de Polígonos (320x200)</h2>
+    
+    <div class="container">
+        <div class="canvas-wrapper">
+            <canvas id="editorCanvas" width="320" height="200"></canvas>
+            <div id="coords-tooltip">X: 0 | Y: 0</div>
+        </div>
+
+        <div class="panel">
+            <div class="controls">
+                <label>Cor:</label>
+                <select id="corSelect" onchange="atualizarCorCorrente()"></select>
+                <button class="success" onclick="proximoPoligono()">Próximo</button>
+            </div>
+            
+            <div class="import-section">
+                <p>Cole seu código C abaixo para carregar no canvas:</p>
+                <textarea id="inputCodigo" placeholder="vx_temp[0] = 10; vy_temp[0] = 95; ..."></textarea>
+                <button class="secondary" onclick="importarCodigo()">Carregar no Canvas</button>
+            </div>
+
+            <p>Código gerado:</p>
+            <textarea id="output" readonly></textarea>
+            
+            <div class="btn-group">
+                <button class="warning" onclick="removerUltimoPonto()">Desfazer Ponto</button>
+                <button class="warning" onclick="removerUltimoPoligono()">Excluir Últ. Polígono</button>
+            </div>
+
+            <div class="btn-group">
+                <button onclick="copiarCodigo()">Copiar Tudo</button>
+                <button class="secondary" onclick="limparTudo()">Zerar Tudo</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const paletaVGA = [
+            { id: 1, r: 255, g: 255, b: 255, nome: "1 - Branco (Olhos/asas)" },
+            { id: 2, r: 80, g: 80, b: 80, nome: "2 - Cinza escuro" },
+            { id: 131, r: 140, g: 160, b: 200, nome: "131 - Lua 1" },
+            { id: 132, r: 160, g: 180, b: 200, nome: "132 - Lua 2" },
+            { id: 133, r: 200, g: 220, b: 255, nome: "133 - Lua 3" },
+            { id: 200, r: 192, g: 128, b: 64, nome: "200 - Charuto: Topo/Luz" },
+            { id: 201, r: 152, g: 96, b: 44, nome: "201 - Charuto: Face 1" },
+            { id: 202, r: 120, g: 72, b: 32, nome: "202 - Charuto: Face 2 (Principal)" },
+            { id: 203, r: 88, g: 52, b: 20, nome: "203 - Charuto: Sombra" },
+            { id: 204, r: 48, g: 180, b: 60, nome: "204 - Taboa: Verde Luz" },
+            { id: 205, r: 32, g: 128, b: 40, nome: "205 - Taboa: Verde Médio" },
+            { id: 206, r: 16, g: 80, b: 24, nome: "206 - Taboa: Verde Escuro" },
+            { id: 207, r: 140, g: 220, b: 80, nome: "207 - Taboa: Pontinha Clara" },
+            { id: 239, r: 240, g: 60, b: 100, nome: "239 - Céu/Água 1" },
+            { id: 240, r: 0, g: 16, b: 48, nome: "240 - Céu: Topo Absoluto" },
+            { id: 241, r: 0, g: 32, b: 88, nome: "241 - Céu: Azul Bem Escuro" },
+            { id: 242, r: 0, g: 52, b: 128, nome: "242 - Céu: Azul Intermediário Sup" },
+            { id: 243, r: 0, g: 76, b: 176, nome: "243 - Céu: Azul Intermediário Inf" },
+            { id: 244, r: 8, g: 104, b: 220, nome: "244 - Céu: Próximo ao Horizonte" },
+            { id: 215, r: 255, g: 120, b: 200, nome: "215 - Lótus: Rosa Claro" },
+            { id: 216, r: 208, g: 72, b: 168, nome: "216 - Lótus: Rosa Médio" },
+            { id: 217, r: 152, g: 32, b: 120, nome: "217 - Lótus: Sombra Profunda" },
+            { id: 220, r: 100, g: 168, b: 72, nome: "220 - Vitória-Régia 1" },
+            { id: 221, r: 80, g: 140, b: 60, nome: "221 - Vitória-Régia 2" },
+            { id: 222, r: 60, g: 112, b: 48, nome: "222 - Vitória-Régia 3" },
+            { id: 223, r: 40, g: 88, b: 32, nome: "223 - Vitória-Régia Sombra" },
+            { id: 245, r: 80, g: 192, b: 40, nome: "245 - Folha Topo" },
+            { id: 246, r: 20, g: 120, b: 20, nome: "246 - Folha Borda" },
+            { id: 225, r: 220, g: 40, b: 180, nome: "225 - Sapo Rosa: Topo" },
+            { id: 226, r: 168, g: 20, b: 128, nome: "226 - Sapo Rosa: Lado" },
+            { id: 227, r: 100, g: 0, b: 72, nome: "227 - Sapo Rosa: Sombra" },
+            { id: 228, r: 240, g: 120, b: 200, nome: "228 - Sapo Rosa: Papo" },
+            { id: 230, r: 40, g: 220, b: 80, nome: "230 - Sapo Verde: Topo" },
+            { id: 231, r: 20, g: 168, b: 60, nome: "231 - Sapo Verde: Lado" },
+            { id: 232, r: 0, g: 100, b: 32, nome: "232 - Sapo Verde: Sombra" },
+            { id: 233, r: 140, g: 200, b: 60, nome: "233 - Sapo Verde: Papo Limão" },
+            { id: 235, r: 220, g: 140, b: 60, nome: "235 - Tronco 1" },
+            { id: 236, r: 180, g: 100, b: 40, nome: "236 - Tronco 2" },
+            { id: 237, r: 140, g: 60, b: 20, nome: "237 - Tronco 3" },
+            { id: 238, r: 100, g: 40, b: 20, nome: "238 - Tronco 4" },
+            { id: 249, r: 240, g: 40, b: 160, nome: "249 - Língua" },
+            { id: 252, r: 40, g: 240, b: 40, nome: "252 - HUD" }
+        ];
+
+        const canvas = document.getElementById('editorCanvas');
+        const ctx = canvas.getContext('2d');
+        const outputArea = document.getElementById('output');
+        const inputCodigo = document.getElementById('inputCodigo');
+        const coordsTooltip = document.getElementById('coords-tooltip');
+        const corSelect = document.getElementById('corSelect');
+
+        let poligonos = [];
+        let pontosAtuais = [];
+        let corAtual = paletaVGA[0].id;
+
+        function inicializarSelect() {
+            corSelect.innerHTML = '';
+            paletaVGA.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.innerText = c.nome;
+                opt.style.backgroundColor = `rgb(${c.r}, ${c.g}, ${c.b})`;
+                corSelect.appendChild(opt);
+            });
+        }
+
+        function atualizarCorCorrente() {
+            corAtual = parseInt(corSelect.value);
+        }
+
+        function obterCorHex(idVga) {
+            const achada = paletaVGA.find(c => c.id === idVga);
+            return achada ? `rgb(${achada.r}, ${achada.g}, ${achada.b})` : '#4ec9b0';
+        }
+
+        canvas.addEventListener('mousemove', (event) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = Math.floor((event.clientX - rect.left) * scaleX);
+            const y = Math.floor((event.clientY - rect.top) * scaleY);
+            coordsTooltip.innerText = `X: ${x} | Y: ${y}`;
+        });
+
+        canvas.addEventListener('click', (event) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = Math.floor((event.clientX - rect.left) * scaleX);
+            const y = Math.floor((event.clientY - rect.top) * scaleY);
+
+            pontosAtuais.push({ x, y });
+            desenharTudo();
+            gerarCodigoGeral();
+        });
+
+        window.addEventListener('keydown', (event) => {
+            if (event.key === 'Backspace' && document.activeElement !== inputCodigo && document.activeElement !== outputArea) {
+                event.preventDefault();
+                removerUltimoPonto();
+            }
+        });
+
+        function removerUltimoPonto() {
+            if (pontosAtuais.length > 0) {
+                pontosAtuais.pop();
+                desenharTudo();
+                gerarCodigoGeral();
+            }
+        }
+
+        function removerUltimoPoligono() {
+            if (poligonos.length > 0) {
+                poligonos.pop();
+                desenharTudo();
+                gerarCodigoGeral();
+            }
+        }
+
+        function proximoPoligono() {
+            if (pontosAtuais.length > 0) {
+                poligonos.push({
+                    pontos: [...pontosAtuais],
+                    cor: corAtual
+                });
+                pontosAtuais = [];
+                desenharTudo();
+                gerarCodigoGeral();
+            }
+        }
+
+        // Função inteligente para analisar o código colado e recriar os polígonos
+        function importarCodigo() {
+            const codigo = inputCodigo.value;
+            const novasFormas = [];
+            
+            // Quebra o código em linhas para processamento
+            const linhas = codigo.split('\n');
+            let pontosTemp = [];
+            let corTemp = paletaVGA[0].id;
+
+            linhas.forEach(linha => {
+                linha = linha.trim();
+                
+                // Procura por coordenadas: vx_temp[X] = valor; vy_temp[Y] = valor;
+                // Exemplo simples usando Regex para extrair X e Y
+                const matchPonto = linha.match(/vx_temp\[\d+\]\s*=\s*(\d+);\s*vy_temp\[\d+\]\s*=\s*(\d+);/);
+                if (matchPonto) {
+                    pontosTemp.push({
+                        x: parseInt(matchPonto[1]),
+                        y: parseInt(matchPonto[2])
+                    });
+                }
+
+                // Procura pela chamada final: desenhar_poligono(vx_temp, vy_temp, qtd, COR);
+                const matchDesenho = linha.match(/desenhar_poligono\s*\(\s*vx_temp\s*,\s*vy_temp\s*,\s*\d+\s*,\s*([^\)]+)\s*\);/);
+                if (matchDesenho) {
+                    let valorCor = matchDesenho[1].trim();
+                    // Se for um número, usa ele, senão mantém a cor atual padrão
+                    if (!isNaN(valorCor)) {
+                        corTemp = parseInt(valorCor);
+                    }
+
+                    if (pontosTemp.length > 0) {
+                        novasFormas.push({
+                            pontos: [...pontosTemp],
+                            cor: corTemp
+                        });
+                        pontosTemp = []; // reseta para o próximo polígono
+                    }
+                }
+            });
+
+            if (novasFormas.length > 0) {
+                poligonos = novasFormas;
+                pontosAtuais = [];
+                desenharTudo();
+                gerarCodigoGeral();
+                alert(`Sucesso! ${poligonos.length} polígono(s) importado(s) para o canvas.`);
+            } else {
+                alert('Não foi possível encontrar estruturas de polígonos válidas no texto colado.');
+            }
+        }
+
+        function desenharTudo() {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            poligonos.forEach((poly) => {
+                if (poly.pontos.length > 1) {
+                    ctx.strokeStyle = obterCorHex(poly.cor);
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(poly.pontos[0].x, poly.pontos[0].y);
+                    for (let i = 1; i < poly.pontos.length; i++) {
+                        ctx.lineTo(poly.pontos[i].x, poly.pontos[i].y);
+                    }
+                    ctx.stroke();
+                }
+            });
+
+            if (pontosAtuais.length > 1) {
+                ctx.strokeStyle = obterCorHex(corAtual);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(pontosAtuais[0].x, pontosAtuais[0].y);
+                for (let i = 1; i < pontosAtuais.length; i++) {
+                    ctx.lineTo(pontosAtuais[i].x, pontosAtuais[i].y);
+                }
+                ctx.stroke();
+            }
+
+            pontosAtuais.forEach((p, idx) => {
+                ctx.fillStyle = (idx === pontosAtuais.length - 1) ? '#ffff55' : '#ff5555';
+                ctx.fillRect(p.x - 1, p.y - 1, 3, 3);
+            });
+        }
+
+        function gerarCodigoGeral() {
+            let codigoCompleto = '';
+            
+            poligonos.forEach((poly, indexPoly) => {
+                codigoCompleto += `// Polígono ${indexPoly + 1} (Cor ID: ${poly.cor})\n`;
+                poly.pontos.forEach((p, i) => {
+                    codigoCompleto += `    vx_temp[${i}] = ${p.x}; vy_temp[${i}] = ${p.y};\n`;
+                });
+                codigoCompleto += `    desenhar_poligono(vx_temp, vy_temp, ${poly.pontos.length}, ${poly.cor});\n\n`;
+            });
+
+            if (pontosAtuais.length > 0) {
+                codigoCompleto += `// --- Em andamento (Cor ID: ${corAtual}) ---\n`;
+                pontosAtuais.forEach((p, i) => {
+                    codigoCompleto += `    vx_temp[${i}] = ${p.x}; vy_temp[${i}] = ${p.y};\n`;
+                });
+                codigoCompleto += `    desenhar_poligono(vx_temp, vy_temp, ${pontosAtuais.length}, ${corAtual});\n`;
+            }
+
+            outputArea.value = codigoCompleto;
+        }
+
+        function limparTudo() {
+            poligonos = [];
+            pontosAtuais = [];
+            desenharTudo();
+            outputArea.value = '';
+        }
+
+        function copiarCodigo() {
+            outputArea.select();
+            document.execCommand('copy');
+            alert('Código completo copiado!');
+        }
+
+        inicializarSelect();
+        desenharTudo();
+    </script>
+</body>
+</html>
