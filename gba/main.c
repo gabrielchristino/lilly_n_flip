@@ -62,7 +62,10 @@ static int ticks;                                    /* quadros de logica; ~60 p
 static int start_unlock, over_unlock;
 static int frog_color, score, lives, alive, difficulty, shake, mode, lvl;
 static int popup_value, popup_x, popup_y, popup_timer, popup_color;
-static int tutorial, tutorial_done, tutorial_start, hint_until;
+static int tutorial_done, tutorial_start, hint_until;
+/* tutorial interativo: cada passo espera o jogador fazer a acao */
+static int tut_step, tut_timer, tut_flag, tut_caught, tut_hit, tut_fails;
+static fx tut_log_y;
 static int seen_dragonfly, seen_balance, seen_power, seen_air, seen_near, seen_knock;
 static const char *hint;
 static int next_dragonfly, dragonfly_on, slow_motion;
@@ -104,7 +107,7 @@ static void load_all(void) {
     int v3 = 1, old = 1;
     for (int i = 0; i < 4; i++) { v3 &= SRAM[i] == "LNF3"[i]; old &= SRAM[i] == "LNF2"[i] || SRAM[i] == "LNF1"[i]; }
     for (unsigned i = 0; i < sizeof save; i++) p[i] = SRAM[4 + i];
-    if (v3 && SRAM[4 + sizeof save] == checksum(p, sizeof save)) { if (save.hat >= HAT_COUNT) save.hat = 0; return; }
+    if (v3 && SRAM[4 + sizeof save] == checksum(p, sizeof save)) { if (save.hat >= HAT_COUNT) save.hat = 0; tutorial_done = save.pad[0]; return; }
     int keep_scores = old && SRAM[4 + sizeof save.hs] == checksum(p, sizeof save.hs);
     u8 *q = (u8 *)&save.endless_best;
     for (unsigned i = 0; i < sizeof save - sizeof save.hs; i++) q[i] = 0;
@@ -380,7 +383,7 @@ static void begin_stage(int s) {
     stage = s; lvl = s; rain = s >= 6;
     difficulty = s - 1 > 6 ? 6 : s - 1;
     goal = 4 + 2 * s > 16 ? 16 : 4 + 2 * s; caught = 0;
-    phase = PH_INTRO; phase_timer = tutorial ? MS(6000) : MS(2600);
+    phase = PH_INTRO; phase_timer = MS(2600);
     log_count = s >= 6 ? 3 : s >= 3 ? 2 : 1;
     stage_time = 0; stage_start_score = score; new_stage_best = 0;
     reset_hazards();
@@ -395,7 +398,7 @@ static void endless_levels(void) {
 }
 static void begin_endless(void) {
     stage = 1; endless_time = 0; endless_look_timer = MS(45000);
-    phase = PH_INTRO; phase_timer = tutorial ? MS(6000) : MS(2200);
+    phase = PH_INTRO; phase_timer = MS(2200);
     stage_time = 0; stage_start_score = 0;
     endless_levels();
     reset_hazards();
@@ -453,7 +456,8 @@ static void reset_round(void) {
     for (int i = 0; i < PW_COUNT; i++) pw_timer[i] = 0;
     for (int i = 0; i < MAX_PARTICLES; i++) particles[i].life = 0;
     for (int i = 0; i < MAX_RIPPLES; i++) ripples[i].life = 0;
-    tutorial = !tutorial_done; tutorial_start = ticks;
+    tutorial_start = ticks;
+    tut_step = tutorial_done ? 0 : 1; tut_timer = tut_flag = tut_caught = tut_hit = tut_fails = 0;
     choose_frog();
 #ifndef START_STAGE
 #define START_STAGE 1
@@ -574,6 +578,7 @@ static void use_tongue(int up) {
         add_score(v * m); popup(v * m, bx - 8, by - 8, c);
         if (multiplier() > run_max_mult) run_max_mult = multiplier();
         if (air && !seen_air) { seen_air = 1; show_hint("AIR CATCH: DOUBLE POINTS", 1800); }
+        tut_caught = 1;
         if (dragon) {
             splash(dragon_x, dragon_y, 14); play_sfx(SFX_COLLECT); slow_motion = 300; dragonfly_on = 0;
         } else {
@@ -614,6 +619,7 @@ static void use_tongue(int up) {
 
 /* Dano: escudo absorve (exceto virar a folha). Devolve 1 se perdeu vida. */
 static int hurt(int shake_frames, int splashes, int force) {
+    if (tut_step) { tut_hit = 1; shake = 6; splash(frog_x, frog_y, 8); return 0; }
     if (!force && invuln > 0) return 0;
     if (!force && pw_timer[PW_SHIELD]) {
         pw_timer[PW_SHIELD] = 0; invuln = 40; shake = 6;
@@ -845,13 +851,55 @@ static void update_logs(fx slope) {
     }
 }
 
+/* --- tutorial --- */
+static void end_tutorial(void) {
+    tut_step = 0; tutorial_done = 1; save.pad[0] = 1; save_all();
+    phase_timer = MS(1600); new_fly();
+    for (int i = 0; i < log_count; i++) { new_log(i, I(-90 - i * 120)); logs[i].speed = F(2.8); }
+}
+static void tut_next(void) { tut_step++; tut_timer = tut_flag = tut_caught = tut_hit = 0; play_sfx(SFX_RARE); }
+static void place_tut_log(void) {
+    new_log(0, I(-40)); logs[0].x = frog_x + I(28); logs[0].speed = F(1.5); tut_log_y = logs[0].y;
+}
+static void update_tutorial(fx slope) {
+    int fc = TRUNC(frog_x) + 10;
+    tut_timer++;
+    switch (tut_step) {
+    case 1: case 3:                                  /* pular para a direita / esquerda */
+        if (!grounded && jump_dir == (tut_step == 1 ? 1 : -1)) tut_flag = 1;
+        if (tut_flag && grounded && !landing) tut_next();
+        break;
+    case 2:                                          /* ver a folha inclinar */
+        if (tut_timer > 170) tut_next();
+        break;
+    case 4: case 5:                                  /* pegar a mosca: na frente e depois em cima */
+        if (tut_caught) {
+            if (tut_flag == 0) { tut_flag = 1; tut_timer = 0; }
+            if (tut_timer > 30) { tut_next(); if (tut_step == 6) place_tut_log(); }
+            break;
+        }
+        fly_golden = 0;
+        fly.x = I(tut_step == 4 ? fc + 50 * facing : fc) + fsin(tut_timer * F(.08)) * 6;
+        fly.y = I(tut_step == 4 ? 100 : 62) + fsin(tut_timer * F(.13)) * 3;
+        break;
+    case 6:                                          /* desviar do tronco olhando a sombra */
+        if (tut_timer < 20) { logs[0].y = I(-40); break; }
+        update_logs(slope);
+        if (logs[0].y < tut_log_y - I(20)) {         /* o tronco sumiu e reapareceu */
+            if (tut_hit && ++tut_fails < 3) { tut_hit = 0; tut_flag = 1; tut_timer = 0; place_tut_log(); }
+            else tut_next();
+        }
+        tut_log_y = logs[0].y;
+        break;
+    default:                                         /* pronto */
+        if (tut_timer > 150) end_tutorial();
+    }
+}
+
 static void update_game(void) {
     if (ticks < start_unlock) { tilt = mul(tilt, F(.95)); tilt_speed = 0; return; }
 
-    if (phase == PH_INTRO && --phase_timer <= 0) {
-        phase = PH_NORMAL;
-        if (tutorial) { tutorial = 0; tutorial_done = 1; show_hint("CATCH FLIES SCORE HEART", 2600); }
-    }
+    if (phase == PH_INTRO && !tut_step && --phase_timer <= 0) phase = PH_NORMAL;
     if (phase == PH_CLEAR) {
         if (--phase_timer <= 13 && fade_state == 0) fade_level = 13 - (phase_timer < 0 ? 0 : phase_timer);
         if (phase_timer <= 0 && fade_state == 0) {
@@ -874,7 +922,7 @@ static void update_game(void) {
     }
 
     fx min_log = F(2.8) + F(.3) * difficulty, min_fly = I(2) + F(.25) * difficulty;
-    for (int i = 0; i < log_count; i++) if (logs[i].speed < min_log) logs[i].speed = min_log;
+    if (!tut_step) for (int i = 0; i < log_count; i++) if (logs[i].speed < min_log) logs[i].speed = min_log;
     if (iabs(fly.speed) < min_fly) fly.speed = fly.speed < 0 ? -min_fly : min_fly;
 
     /* vitoria-regia: mola + amortecimento; o peso depende do sapo */
@@ -884,6 +932,7 @@ static void update_game(void) {
     tilt_speed = mul(tilt_speed, F(.9));
     if (tilt > I(12)) tilt = I(12);
     if (tilt < I(-12)) tilt = I(-12);
+    if (tut_step && iabs(tilt) > I(9)) tilt = tilt > 0 ? I(9) : I(-9);   /* no tutorial a folha nao vira */
     fx slope = mul(tilt, F(.06));
     int pad_y = pad_y_at(frog_x, slope);
 
@@ -948,6 +997,7 @@ static void update_game(void) {
         next_bubble = MS(14000) + rnd(MS(10000));
         if (!seen_power) { seen_power = 1; show_hint("GRAB THE BUBBLE WITH TONGUE", 2400); }
     }
+    if (tut_step) update_tutorial(mul(tilt, F(.06)));
     if (bubble.on) {
         bubble.t += F(.07); bubble.y += F(.45); bubble.x += mul(fsin(bubble.t), F(.7));
         if (bubble.y > I(135)) { bubble.on = 0; splash(bubble.x, bubble.y, 6); }
@@ -991,7 +1041,11 @@ static void next_hat(void) {
 static void press(int k) {
     if (fade_state == 1) return;
     if (state == ABOUT) { go(MENU); return; }
-    if (state == CHALLENGES) { go(k & KEY_SELECT ? ABOUT : MENU); return; }
+    if (state == CHALLENGES) {
+        if (k & KEY_START) { tutorial_done = 0; mode = MODE_STAGES; go(PLAYING); }   /* rever o tutorial */
+        else go(k & KEY_SELECT ? ABOUT : MENU);
+        return;
+    }
     if (k & KEY_R) music_paused = !music_paused;
     if (k & KEY_L) sfx_paused = !sfx_paused;
     int ok = k & (KEY_A | KEY_B | KEY_START);
@@ -1003,6 +1057,7 @@ static void press(int k) {
         else if (ok) { seed ^= ticks * 2654435761u; go(PLAYING); }
     } else if (state == PLAYING) {
         if (alive != 1 || fade_state) return;
+        if ((k & KEY_SELECT) && tut_step && !paused) { end_tutorial(); return; }
         if (k & KEY_START) { paused = !paused; set_buzz(!paused); return; }
         if (paused || ticks < start_unlock) return;
         int dir = k & KEY_LEFT ? -1 : k & KEY_RIGHT ? 1 : 0;
@@ -1225,6 +1280,37 @@ static void frog_gaze(int *gx, int *gy) {
     *gy = iabs(dy) > 20 ? sgn(dy) : 0;
 }
 
+static void draw_tutorial(void) {
+    static const char *const top[8] = { "", "PRESS RIGHT TO JUMP", "YOUR WEIGHT TILTS THE PAD!", "NOW JUMP LEFT TO BALANCE",
+        "PRESS A TO CATCH THE FLY", "HOLD UP + A TO AIM UP", "A LOG IS FALLING!", "WELL DONE! YOU'RE READY" };
+    static const char *const sub[8] = { "", "SELECT: SKIP TUTORIAL", "WATCH THE BAR ON TOP", "DON'T LET THE PAD FLIP",
+        "FLIES GIVE POINTS + HEARTS", "THE TONGUE HAS LIMITED REACH", "ITS SHADOW SHOWS WHERE. MOVE!", "" };
+    const char *b = sub[tut_step];
+    char goal_text[32];
+    if (tut_step == 6 && (tut_hit || tut_flag)) b = "OUCH! JUMP AWAY FROM THE SHADOW";
+    if (tut_step == 7) {
+        goal_text[0] = 0;
+        if (mode == MODE_ENDLESS) cat(goal_text, "NOW SURVIVE AS LONG AS YOU CAN");
+        else { cat(goal_text, "CATCH "); number(goal_text + 6, goal, 1); cat(goal_text, " FLIES TO MEET THE BOSS"); }
+        b = goal_text;
+    }
+    if ((tut_step == 4 || tut_step == 5) && tut_caught) b = "GREAT!";
+    draw_banner(top[tut_step], b, 16, 252);
+    int blink = (ticks >> 3) & 1, fx_ = W(TRUNC(frog_x) + 10), fy_ = W(TRUNC(frog_y) - 14);
+    if (tut_step == 1 && grounded && blink) text(fx_ + 22, fy_, ">", 251);
+    if (tut_step == 3 && grounded && blink) text(fx_ - 30, fy_, "<", 251);
+    if (tut_step == 2 && blink) {                    /* seta para a barra de nivel */
+        line(120, 7, 116, 11, 251); line(120, 7, 124, 11, 251); line(120, 7, 120, 14, 251); line(121, 7, 121, 14, 251);
+    }
+    if ((tut_step == 4 || tut_step == 5) && !tut_caught && blink) {   /* cantos em volta da mosca */
+        int x = W(TRUNC(fly.x)), y = W(TRUNC(fly.y));
+        for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) {
+            line(x + 8 * sx, y + 8 * sy, x + 4 * sx, y + 8 * sy, 251);
+            line(x + 8 * sx, y + 8 * sy, x + 8 * sx, y + 4 * sy, 251);
+        }
+    }
+}
+
 static void draw_game(void) {
     static const s8 ex[8] = { 0, 65, 90, 65, 0, -65, -90, -65 }, ey[8] = { -22, -20, 0, 20, 22, 20, 0, -20 };
     clip_bottom = WORLD_BOTTOM;
@@ -1246,19 +1332,6 @@ static void draw_game(void) {
     int danger = iabs(tilt) >= I(8) && (ticks >> 2) & 1 ? sgn(tilt) : 0;
     draw_pad(160, 142, ex, ey, slope, 6, danger);
 
-    /* sombra dos troncos que vao cair: cresce conforme o tronco desce */
-    for (int i = 0; i < log_count; i++) if (!log_knock[i] && logs[i].y < I(60)) {
-        int xc = TRUNC(logs[i].x) - 18, w = 8 + (TRUNC(logs[i].y) + 100) / 7;
-        if (w > 26) w = 26;
-        if (w < 8) w = 8;
-        int py = xc > 72 && xc < 248 ? pad_y_at(I(xc), slope) : 152;
-        line_w(xc - w, py, xc + w, py, 2); line_w(xc - w + 4, py + 1, xc + w - 4, py + 1, 2);
-        if (logs[i].y < 0) {                         /* ainda fora da tela: seta no topo */
-            int x = W(xc);
-            line(x - 3, 7, x, 10, 235); line(x + 3, 7, x, 10, 235); line(x - 3, 8, x, 11, 235); line(x + 3, 8, x, 11, 235);
-        }
-    }
-
     int sx = FQ(frog_x) + 40, sy = FQ(frog_y + mul(frog_x - I(160), slope) / 2) - 16;
     int kx = 230, ky = 230;                          /* 0.90 em 8.8 */
     if (!grounded) { kx = 215; ky = 251; }
@@ -1271,6 +1344,21 @@ static void draw_game(void) {
         static const s8 ox[8] = { -6, 6, 14, 14, 6, -6, -14, -14 }, oy[8] = { -16, -16, -8, 6, 14, 14, 6, -8 };
         int cx = Q(sx), cy = Q(sy) - 6;
         for (int i = 0; i < 8; i++) { int j = (i + 1) & 7; line(cx + ox[i], cy + oy[i], cx + ox[j], cy + oy[j], 133); }
+    }
+
+    /* sombra dos troncos que vao cair (por cima do sapo, para ver o perigo) */
+    for (int i = 0; i < log_count; i++) if (!log_knock[i] && logs[i].y < frog_y - I(24) && (!tut_step || tut_step == 6)) {
+        int xc = TRUNC(logs[i].x) - 18, w = 8 + (TRUNC(logs[i].y) + 100) / 9;
+        if (w > 24) w = 24;
+        if (w < 8) w = 8;
+        int py = xc > 72 && xc < 248 ? pad_y_at(I(xc), slope) : 152;
+        int sx = W(xc), sy = W(py), sw = W(w);           /* elipse escura no ponto de queda */
+        line(sx - sw, sy, sx + sw, sy, 0); line(sx - sw + 2, sy - 1, sx + sw - 2, sy - 1, 0);
+        line(sx - sw + 2, sy + 1, sx + sw - 2, sy + 1, 0); line(sx - sw / 2, sy - 2, sx + sw / 2, sy - 2, 0);
+        if (logs[i].y < 0) {                         /* ainda fora da tela: seta no topo */
+            int x = W(xc);
+            line(x - 3, 7, x, 10, 235); line(x + 3, 7, x, 10, 235); line(x - 3, 8, x, 11, 235); line(x + 3, 8, x, 11, 235);
+        }
     }
 
     if (stun > 0) for (int i = 0; i < 2; i++) {
@@ -1323,10 +1411,7 @@ static void draw_game(void) {
 
     char a[28], b[28];
     if (paused) draw_banner("PAUSED", 0, 8, 252);
-    else if (phase == PH_INTRO && tutorial) {
-        int e = ticks - tutorial_start;
-        draw_banner(e < MS(1500) ? "GET READY" : e < MS(3800) ? "LEFT/RIGHT: JUMP. BALANCE!" : "A: TONGUE  UP+A: AIM UP", 0, 8, 252);
-    } else if (phase == PH_INTRO && mode == MODE_ENDLESS) {
+    else if (tut_step) draw_tutorial(); else if (phase == PH_INTRO && mode == MODE_ENDLESS) {
         draw_banner("ENDLESS", "SURVIVE AS LONG AS YOU CAN", 8, 252);
     } else if (phase == PH_INTRO) {
         a[0] = 0; cat(a, "STAGE "); number(a + 6, stage, 1);
@@ -1445,7 +1530,7 @@ static void draw_challenges(void) {
         char s[20] = "HAT: "; cat(s, hat_name[i]);
         text(22, y + 9, s, done ? 251 : 2);
     }
-    text_center(146, "SELECT:ABOUT  A:BACK", 252);
+    text_center(146, "START:TUTORIAL  SELECT:ABOUT", 252);
 }
 static void draw_about(void) {
     static const char *const lines[] = {

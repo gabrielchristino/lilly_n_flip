@@ -14,11 +14,15 @@ Para testar a partir de uma fase: `make clean && make EXTRA=-DSTART_STAGE=4`.
 | ← → no menu | Modo fases ou infinito |
 | B no menu | Trocar de chapéu (depois de liberar um) |
 | START | Começar / pausar |
-| SELECT | Desafios e depois Sobre (menu) |
+| SELECT | Desafios e depois Sobre (menu); pula o tutorial (jogo) |
+| START na tela de desafios | Rever o tutorial |
 | L / R | Liga e desliga efeitos / música |
 
 ## Como funciona
 
+- **Tutorial:** na primeira partida, cada passo espera você fazer a ação: pular para a direita, ver a folha
+  inclinar, pular de volta para equilibrar, pegar uma mosca, mirar para cima e desviar de um tronco pela sombra.
+  No tutorial a folha não vira e não se perde vida. Depois de concluído, ele fica gravado e não aparece mais.
 - **Dois sapos:** Flip pula mais alto, mas pesa mais na folha e tem língua curta (`JUMP+`).
   Lilly tem a língua mais longa e pesa menos, mas pula mais baixo e fica tonta por mais tempo (`REACH+`).
 - **Fases:** cada fase pede um número de moscas (`S2 3/8` no placar) e termina com um chefe, em rodízio:
