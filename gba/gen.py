@@ -59,7 +59,12 @@ notes = []
 for t in order:
     for n, d in re.findall(r'\{(\d+),\s*(\d+)\}', block('MusicNote ' + t)):
         notes.append((int(n) + 5 if int(n) else 0, int(d)))
-used = sorted({n for n, _ in notes if n})
+# trilha da noite: calma, em la menor (mesmo banjo)
+night = [(57,420),(60,420),(64,420),(69,840),(67,420),(64,420),(60,840),(0,420),
+         (55,420),(59,420),(62,420),(67,840),(65,420),(62,420),(59,840),(0,420),
+         (57,420),(60,420),(64,420),(72,630),(71,210),(69,420),(64,420),(65,840),
+         (64,420),(62,420),(60,1260),(0,840)]
+used = sorted({n for n, _ in notes + night if n})
 
 RATE = 16777216 / 924            # 304 amostras por quadro, exato
 rng = np.random.default_rng(7)
@@ -102,8 +107,37 @@ def emit(name, x):
     q = np.concatenate([q, np.zeros(608, int)]) if name != 'buzz' else np.concatenate([q, q[:304]])
     out.append('const s8 __attribute__((aligned(4))) snd_%s[]={%s};' % (name, ','.join(map(str, q))))
 for n in used: emit('note%d' % n, banjo(n))
-for k, v in dict(buzz=buzz(), hit=hit(), collect=chime(72, 76), rare=chime(76, 88), croak=croak()).items(): emit(k, v)
+def warn():                                   # dois bipes agudos: quase virando
+    t = T(18); f = np.where(t < 0.12, 1320, 990)
+    return fade(norm(np.sign(np.sin(2 * math.pi * f * t)) * (np.sin(math.pi * (t % 0.12) / 0.12) ** .5), 70))
+def plop():                                   # tronco caindo na agua
+    t = T(14); f = 620 * np.exp(-t * 14) + 120
+    return fade(norm(np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-t * 16) + .3 * rng.normal(0, 1, len(t)) * np.exp(-t * 40), 90))
+def screech():                                # grito da garca
+    t = T(24); f = 1900 + 500 * np.sin(2 * math.pi * 23 * t)
+    return fade(norm((np.sin(2 * math.pi * np.cumsum(f) / RATE) + .4 * rng.normal(0, 1, len(t))) * np.minimum(1, t * 30) * np.exp(-t * 4), 75))
+def bloop():                                  # peixe saltando
+    t = T(14); f = 260 + 900 * t / t[-1]
+    return fade(norm(np.sin(2 * math.pi * np.cumsum(f) / RATE) * np.exp(-t * 9), 90))
+def power():                                  # arpejo subindo
+    t = T(30); o = np.zeros(len(t))
+    for k, m in enumerate((72, 76, 79, 84)):
+        u = np.maximum(t - k * .07, 0); f0 = 440 * 2 ** ((m - 69) / 12)
+        o += (t >= k * .07) * np.sin(2 * math.pi * f0 * u) * np.exp(-u * 9)
+    return fade(norm(o, 85))
+def growl():                                  # rosnado grave do chefe
+    t = T(26); saw = 2 * ((58 * t + 6 * np.sin(2 * math.pi * 7 * t)) % 1) - 1
+    n = np.convolve(rng.normal(0, 1, len(t)), np.ones(8) / 8, 'same')
+    return fade(norm((saw + .8 * n) * np.minimum(1, t * 20) * np.exp(-t * 3), 105))
+def whoosh():                                 # vento / por um triz
+    t = T(16); n = rng.normal(0, 1, len(t)); env = np.sin(math.pi * t / t[-1])
+    k = np.ones(5) / 5; n = np.convolve(n, k, 'same') - np.convolve(n, np.ones(30) / 30, 'same')
+    return fade(norm(n * env, 60))
+for k, v in dict(buzz=buzz(), hit=hit(), collect=chime(72, 76), rare=chime(76, 88), croak=croak(),
+                 warn=warn(), plop=plop(), screech=screech(), bloop=bloop(), power=power(),
+                 growl=growl(), whoosh=whoosh()).items(): emit(k, v)
 out.append('const s8*const note_sample[128]={%s};' % ','.join('[%d]=snd_note%d' % (n, n) for n in used))
 out.append('const MusicNote music[]={%s};\nconst int music_length=%d;' % (','.join('{%d,%d}' % x for x in notes), len(notes)))
+out.append('const MusicNote music_night[]={%s};\nconst int music_night_length=%d;' % (','.join('{%d,%d}' % x for x in night), len(night)))
 open(here + '/build/assets.c', 'w').write('\n'.join(out))
 print(len(notes), 'notas;', len(used), 'samples de banjo')

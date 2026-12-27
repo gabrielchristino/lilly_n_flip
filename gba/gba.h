@@ -21,8 +21,10 @@ extern const u32 reciprocal[512];
 extern const RenderShape background_plants[]; extern const int background_plant_count;
 extern const ScreenLine background_lines[];   extern const int background_line_count;
 extern const MusicNote music[]; extern const int music_length;
+extern const MusicNote music_night[]; extern const int music_night_length;
 extern const s8 *const note_sample[128];
 extern const s8 snd_buzz[], snd_hit[], snd_collect[], snd_rare[], snd_croak[];
+extern const s8 snd_warn[], snd_plop[], snd_screech[], snd_bloop[], snd_power[], snd_growl[], snd_whoosh[];
 
 /* video.c - coordenadas de tela, salvo indicacao */
 #define SCREEN_W 240
@@ -37,8 +39,8 @@ void text_center(int y, const char *s, int c);
 int text_width(const char *s);
 
 /* audio.c */
-enum { SFX_CROAK, SFX_HIT, SFX_COLLECT, SFX_RARE };
+enum { SFX_CROAK, SFX_HIT, SFX_COLLECT, SFX_RARE, SFX_WARN, SFX_PLOP, SFX_SCREECH, SFX_BLOOP, SFX_POWER, SFX_GROWL, SFX_WHOOSH, SFX_COUNT };
 extern volatile int music_paused, sfx_paused;
 void audio_init(void); void audio_vblank(void);
-void play_sfx(int id); void set_buzz(int on);
+void play_sfx(int id); void set_buzz(int on); void set_music(int night);
 #endif
