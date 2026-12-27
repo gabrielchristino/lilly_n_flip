@@ -1347,7 +1347,7 @@ static void draw_game(void) {
     }
 
     /* sombra dos troncos que vao cair (por cima do sapo, para ver o perigo) */
-    for (int i = 0; i < log_count; i++) if (!log_knock[i] && logs[i].y < frog_y - I(24) && (!tut_step || tut_step == 6)) {
+    for (int i = 0; i < log_count; i++) if (!log_knock[i] && logs[i].y > I(-45) && logs[i].y < frog_y - I(24) && (!tut_step || tut_step == 6)) {
         int xc = TRUNC(logs[i].x) - 18, w = 8 + (TRUNC(logs[i].y) + 100) / 9;
         if (w > 24) w = 24;
         if (w < 8) w = 8;
