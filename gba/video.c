@@ -87,11 +87,17 @@ IWRAM void polygon(const int *vx, const int *vy, int n, int c) {
     }
 }
 
+/* Glifos que a fonte original nao tem: / > - . */
+static const unsigned char font_more[4][7] = {
+    { 0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10 },
+    { 0x10, 0x08, 0x04, 0x02, 0x04, 0x08, 0x10 },
+    { 0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00 },
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C } };
 static int glyph(char c) {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'A' && c <= 'Z') return 10 + c - 'A';
     if (c >= 'a' && c <= 'z') return 10 + c - 'a';
-    static const char extra[] = "&+:'!*|<";
+    static const char extra[] = "&+:'!*|</>-.";
     for (int i = 0; extra[i]; i++) if (extra[i] == c) return 36 + i;
     return -1;
 }
@@ -100,8 +106,9 @@ IWRAM void text(int x, int y, const char *s, int c) {
     for (; *s; s++, x += 6) {
         int g = glyph(*s);
         if (g < 0) continue;
+        const unsigned char *rows = g < 44 ? font_5x7[g] : font_more[g - 44];
         for (int r = 0; r < 7; r++)
-            for (int b = font_5x7[g][r], i = 4; b; i--, b >>= 1)
+            for (int b = rows[r], i = 4; b; i--, b >>= 1)
                 if (b & 1) pixel(x + i, y + r, c);
     }
 }

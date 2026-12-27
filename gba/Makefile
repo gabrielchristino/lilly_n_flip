@@ -1,6 +1,6 @@
 # apt install gcc-arm-none-eabi libnewlib-arm-none-eabi python3-numpy
 CC := arm-none-eabi-gcc
-CFLAGS := -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -Wall -Wextra -ffreestanding -fno-strict-aliasing -mlong-calls
+CFLAGS := -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -Wall -Wextra -ffreestanding -fno-strict-aliasing -mlong-calls $(EXTRA)
 OBJ := $(addprefix build/,crt0.o main.o video.o audio.o assets.o)
 lilly_n_flip.gba: build/game.elf header.py
 	arm-none-eabi-objcopy -O binary $< $@
