@@ -32,6 +32,8 @@ Não precisa acertar o desenho: cada metade da tela vale para o botão mais pert
 direto no sapo, no modo, no chapéu, no som ou nas letras do recorde.
 
 `Layout.java` calcula tudo a partir do espaço livre e da densidade, sem casos por aparelho.
+O jogo roda só deitado: os 240x160 do GBA ficam no centro e `port.c` desenha mais lagoa dos lados,
+até preencher a tela.
 
 Também funciona com controle Bluetooth/USB ou teclado (setas, Z/espaço = A, X = B, Enter = START,
 Tab = SELECT, Q = L, W = R). O botão voltar pausa; de novo, vai para o menu.

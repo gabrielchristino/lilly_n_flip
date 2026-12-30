@@ -2,6 +2,7 @@
 u16 *draw_page = (u16 *)0x0600A000;
 int clip_bottom = SCREEN_H;
 
+#ifndef PORT                          /* port.c tem os seus, para telas mais largas */
 /* A VRAM ignora escrita de 8 bits: pixels sempre passam por halfwords. */
 IWRAM void pixel(int x, int y, int c) {
     if ((unsigned)x >= SCREEN_W || (unsigned)y >= (unsigned)clip_bottom) return;
@@ -86,6 +87,8 @@ IWRAM void polygon(const int *vx, const int *vy, int n, int c) {
         if (l <= r) span(row, l, r, c);
     }
 }
+
+#endif
 
 /* Glifos que a fonte original nao tem: / > - . */
 static const unsigned char font_more[4][7] = {

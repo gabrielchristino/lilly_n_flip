@@ -19,3 +19,4 @@ FN(jboolean, back)(JNIEnv *env, jclass cls) { (void)env; (void)cls; return port_
 FN(void, touch)(JNIEnv *env, jclass cls, jboolean on) { (void)env; (void)cls; port_touch(on); }
 FN(jint, ui)(JNIEnv *env, jclass cls) { (void)env; (void)cls; return port_ui(); }
 FN(jboolean, tap)(JNIEnv *env, jclass cls, jint x, jint y) { (void)env; (void)cls; return port_tap(x, y); }
+FN(void, width)(JNIEnv *env, jclass cls, jint w) { (void)env; (void)cls; port_width(w); }

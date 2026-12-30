@@ -4,12 +4,12 @@
    "icon" grava os icones. */
 #include "../app/src/main/cpp/port.c"
 #include <stdlib.h>
-static unsigned char px[240 * 160 * 4]; static short pcm[PORT_SAMPLES];
+static unsigned char px[PORT_MAX_W * 160 * 4]; static short pcm[PORT_SAMPLES];
 static void ppm(const char *dir, const char *name) {
     char p[600]; snprintf(p, sizeof p, "%s/%s.ppm", dir, name);
     FILE *f = fopen(p, "wb"); if (!f) exit(2);
-    fprintf(f, "P6 240 160 255\n");
-    for (int i = 0; i < 240 * 160; i++) fwrite(px + i * 4, 3, 1, f);
+    fprintf(f, "P6 %d 160 255\n", VIEW_W);
+    for (int i = 0; i < VIEW_W * 160; i++) fwrite(px + i * 4, 3, 1, f);
     fclose(f);
 }
 int main(int argc, char **argv) {
@@ -23,18 +23,21 @@ int main(int argc, char **argv) {
         if (sscanf(line, "%31s", cmd) != 1) continue;
         if (!strcmp(cmd, "back")) { printf("back=%d state=%d paused=%d\n", port_back(), state, paused); continue; }
         if (!strcmp(cmd, "pause")) { port_pause(); printf("pause state=%d paused=%d\n", state, paused); continue; }
+        if (!strcmp(cmd, "width")) { int v; sscanf(line, "%*s %d", &v); port_width(v); continue; }
+        if (!strcmp(cmd, "look")) { int v; sscanf(line, "%*s %d", &v); tutorial_done = 1; tut_step = 0; apply_look(v); rain = v == 1; wind_timer = v == 2 ? 200 : 0; wind_dir = 1; continue; }
+        if (!strcmp(cmd, "croc")) { croc.state = 1; croc.dir = 1; croc.x = I(-30 - EDGE); croc.y = I(145); croc.vx = F(2.2); continue; }
         if (!strcmp(cmd, "tap")) { int x, y; sscanf(line, "%*s %d %d", &x, &y); int r = port_tap(x, y); printf("tap %d,%d=%d ui=%d frog=%d mode=%d\n", x, y, r, port_ui(), frog_color, mode); continue; }
         if (!strcmp(cmd, "highscore")) { state = NEW_HIGH_SCORE; score = 700; new_position = 2; initial_index = 0; over_unlock = 0; continue; }
         if (!strcmp(cmd, "icon")) {
             static const s8 ex[8] = { 0, 28, 40, 28, 0, -28, -40, -28 }, ey[8] = { -12, -9, 0, 9, 12, 9, 0, -9 };
             fill(0, 0, 240, 160, 255); draw_pad(160, 126, ex, ey, 0, 5, 0);
             draw_frog_ex(1, 0, 4 * 158, 4 * 116, 235, 235, 1, 0, 1, 0);
-            for (int i = 0; i < 240 * 160; i++) { int c = ((u8 *)port_page)[i], v = c == 255 ? 0x7C1F : port_pal[c];
+            for (int i = 0; i < 240 * 160; i++) { int c = view[0][i / 240 * PORT_MAX_W + i % 240], v = c == 255 ? 0x7C1F : port_pal[c];
                 for (int k = 0; k < 3; k++) px[i * 4 + k] = (v >> 5 * k & 31) << 3; }
             ppm(argv[2], "icon"); continue; }
         if (!strcmp(cmd, "fuzz")) {
             int total, s, seen[6] = { 0 }, best = 0; sscanf(line, "%*s %d %d", &total, &s); srand(s); int k = 0;
-            for (int i = 0; i < total; i++) { if (rand() % 7 == 0) k = rand() & rand() & 0x3FF; if (rand() % 40 == 0) port_tap(rand() % 260 - 10, rand() % 180 - 10); port_frame(k, px, pcm); seen[state]++; if (stage > best) best = stage; }
+            for (int i = 0; i < total; i++) { if (rand() % 7 == 0) k = rand() & rand() & 0x3FF; if (rand() % 3000 == 0) port_width(240 + rand() % 230); if (rand() % 40 == 0) port_tap(rand() % 260 - 10, rand() % 180 - 10); port_frame(k, px, pcm); seen[state]++; if (stage > best) best = stage; }
             printf("fuzz ok menu=%d play=%d over=%d hs=%d about=%d chall=%d stage=%d\n", seen[0], seen[1], seen[2], seen[3], seen[4], seen[5], best);
             continue; }
         sscanf(line, "%d %i %63s", &n, &keys, name);

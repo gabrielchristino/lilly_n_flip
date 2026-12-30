@@ -1,7 +1,8 @@
 package io.github.gabrielchristino.lillyflip;
 
 /**
- * Encaixa o jogo e os botoes em qualquer tela: celular, tablet, dobravel, janela dividida, deitado ou em pe.
+ * Encaixa o jogo e os botoes em qualquer tela: celular, tablet, dobravel ou janela dividida.
+ * O jogo (240x160) fica no centro e a lagoa continua dos lados ate preencher a largura.
  * Nao olha modelo nem orientacao, so o espaco util e a densidade. Sem classes do Android, para testar no PC.
  */
 final class Layout {
@@ -31,14 +32,16 @@ final class Layout {
     final Button resume = new Button(START, "RESUME", false), quit = new Button(BACK, "MENU", false);
     private final Button[][] shown = { {}, { play }, { left, right, aim, tongue, pause },
             { left, right, aim, tongue, pause, skip }, { resume, quit } };
-    float gameX, gameY, gameW, gameH;
+    float gameX, gameY, gameW, gameH;               // parte central, onde se joga
+    float viewX, viewW;                             // tudo o que e desenhado
+    int columns = 240;                              // viewW em pixels do jogo
     boolean below;                                  // botoes embaixo do jogo, sem cobrir nada
     private float dp;
 
     Button[] buttons(int ui) { return shown[ui]; }
 
-    /** Area util em pixels, ja sem o recorte da camera; dp = densidade. */
-    void compute(float x0, float y0, float x1, float y1, float dp) {
+    /** Tela inteira (sw x sh) para o cenario; x0..y1 = area sem o recorte da camera, para os botoes; dp = densidade. */
+    void compute(float sw, float sh, float x0, float y0, float x1, float y1, float dp) {
         this.dp = dp;
         float w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), m = 8 * dp;
         // Polegar: proporcional a tela, mas nunca pequeno nem gigante, e sempre cabem 4 lado a lado.
@@ -47,17 +50,20 @@ final class Layout {
         float panel = 2.1f * u + 2 * m;
 
         // Usa os botoes embaixo se o jogo perder no maximo 12% do tamanho; senao, por cima dele.
-        float over = fit(w, h), under = fit(w, h - panel);
+        float over = fit(sw, sh), under = fit(sw, sh - panel);
         below = under >= over * .88f;
         float scale = below ? under : over;
         gameW = 240 * scale; gameH = 160 * scale;
-        gameX = x0 + (w - gameW) / 2;
-        gameY = y0 + ((below ? h - panel : h) - gameH) / 2;
+        gameX = (sw - gameW) / 2;
+        gameY = ((below ? sh - panel : sh) - gameH) / 2;
+        int extra = (int) Math.ceil(Math.max(0, gameX / scale - .01f));
+        columns = Math.min(240 + 2 * extra, 440);
+        viewW = columns * scale; viewX = (sw - viewW) / 2;
 
         float side = 44 * dp, bottom = y1 - m;
         if (!below && gameX < x0 + 2.2f * u + m) bottom = Math.min(bottom, gameY + gameH * (1 - HUD) - m / 2);  // nao cobre as vidas
         float cy = bottom - u / 2;
-        if (below) cy = Math.min(cy, gameY + gameH + panel * .62f + (h - panel - gameH) * .25f);
+        if (below) cy = Math.min(cy, gameY + gameH + panel * .62f + (sh - panel - gameH) * .25f);
         left.set(x0 + m + u / 2, cy, u, u);
         right.set(left.x + u * 1.12f, cy, u, u);
         tongue.set(x1 - m - u * .6f, cy - u * .1f, u * 1.2f, u * 1.2f);
@@ -67,7 +73,10 @@ final class Layout {
         pause.set(x1 - m - side / 2, y0 + m + side / 2, side, side);
         skip.set(x0 + m + side * .8f, y0 + m + side / 2, side * 1.6f, side);
         play.set(tongue.x, tongue.y, u * 1.2f, u * 1.2f);
-        if (!below && gameX + gameW > play.x - play.w / 2) play.y = Math.min(play.y, gameY + gameH * .8f - play.h / 2);
+        if (!below && gameX + gameW * .975f > play.x - play.w / 2) {        // cobriria os recordes: vai para cima da lua
+            float d = Math.min(play.w, gameH * .19f);
+            play.set(gameX + gameW * .86f, gameY + gameH * .1f, d, d);
+        }
 
         float cx = gameX + gameW / 2, bh = Math.max(48 * dp, gameH * .16f), bw = Math.min(bh * 3.2f, gameW * .42f);
         resume.set(cx - bw * .54f, gameY + gameH * .5f, bw, bh);
@@ -75,8 +84,7 @@ final class Layout {
     }
 
     private static float fit(float w, float h) {
-        float s = Math.max(.1f, Math.min(w / 240, h / 160)), whole = (float) Math.floor(s);
-        return whole >= 2 && whole / s > .95f ? whole : s;      // quase inteiro: pixels todos iguais
+        return Math.max(.1f, Math.min(w / 240, h / 160));
     }
 
     private static float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(v, hi)); }

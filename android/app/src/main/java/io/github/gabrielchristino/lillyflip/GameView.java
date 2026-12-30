@@ -25,8 +25,8 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
     private static final Object LOCK = new Object();
 
     private final Layout layout = new Layout();
-    private final ByteBuffer rgba = ByteBuffer.allocateDirect(Core.W * Core.H * 4).order(ByteOrder.nativeOrder());
-    private final Bitmap screen = Bitmap.createBitmap(Core.W, Core.H, Bitmap.Config.ARGB_8888);
+    private final ByteBuffer rgba = ByteBuffer.allocateDirect(Core.MAX_W * Core.H * 4).order(ByteOrder.nativeOrder());
+    private Bitmap screen = Bitmap.createBitmap(Core.W, Core.H, Bitmap.Config.ARGB_8888);     // so a thread do jogo usa
     private final short[] pcm = new short[Core.SAMPLES];
     private final Paint pixels = new Paint(), shape = new Paint(Paint.ANTI_ALIAS_FLAG), label = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
@@ -73,7 +73,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
 
     private void relayout(int w, int h) {
         synchronized (layout) {
-            layout.compute(insetL, insetT, w - insetR, h - insetB, getResources().getDisplayMetrics().density);
+            layout.compute(w, h, insetL, insetT, w - insetR, h - insetB, getResources().getDisplayMetrics().density);
         }
     }
 
@@ -107,7 +107,10 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         while (running) {
             int steps = 0;
             while (System.nanoTime() >= next && steps < 4) {
-                synchronized (LOCK) { Core.frame(touchKeys | padKeys | latched, rgba, pcm); latched = 0; ui = Core.ui(); }
+                int columns;
+                synchronized (layout) { columns = layout.columns; }
+                if (columns != screen.getWidth()) screen = Bitmap.createBitmap(columns, Core.H, Bitmap.Config.ARGB_8888);
+                synchronized (LOCK) { Core.width(columns); Core.frame(touchKeys | padKeys | latched, rgba, pcm); latched = 0; ui = Core.ui(); }
                 steps++;
                 double pace = 1;
                 if (audio != null) {
@@ -152,9 +155,12 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         Canvas c = android.os.Build.VERSION.SDK_INT >= 26 ? holder.lockHardwareCanvas() : holder.lockCanvas();
         if (c == null) return;
         try {
-            c.drawColor(Color.rgb(8, 16, 24));
+            c.drawColor(Color.BLACK);
             synchronized (layout) {
-                rect.set(layout.gameX, layout.gameY, layout.gameX + layout.gameW, layout.gameY + layout.gameH);
+                shape.setStyle(Paint.Style.FILL);
+                shape.setColor(screen.getPixel(0, 0));              // tela mais alta que o jogo: o ceu continua
+                c.drawRect(0, 0, getWidth(), layout.gameY + 1, shape);
+                rect.set(layout.viewX, layout.gameY, layout.viewX + layout.viewW, layout.gameY + layout.gameH);
                 c.drawBitmap(screen, null, rect, pixels);
                 if (!hidePad) for (Layout.Button b : layout.buttons(ui)) drawButton(c, b);
             }

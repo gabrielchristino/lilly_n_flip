@@ -16,6 +16,9 @@ typedef s32 fx;
 #define I(v) ((fx)((v) * 65536))
 #define TRUNC(v) ((v) / 65536)
 #define WORLD_BOTTOM 141
+#ifndef PORT
+#define EDGE 0                  /* mundo visivel alem de 0..320, em telas mais largas que a do GBA */
+#endif
 static inline fx mul(fx a, fx b) { return (fx)(((s64)a * b) >> 16); }
 static int iabs(int v) { return v < 0 ? -v : v; }
 static int sgn(int v) { return v > 0 ? 1 : v < 0 ? -1 : 0; }
@@ -352,6 +355,9 @@ static void draw_scenery(int l) {
         poly_w(p->vertex_x, p->vertex_y, p->vertex_count, p->color);
     }
     draw_small_pad(55, 145);
+#ifdef PORT
+    port_scenery(has_stars[lk]);
+#endif
 }
 static void build_menu_background(void) {
     u16 *page = draw_page;
@@ -733,7 +739,7 @@ static void update_croc(void) {
             croc.dir = rnd(2) ? 1 : -1;
         }
         croc.state = 1;
-        croc.x = croc.dir == 1 ? I(-30) : I(350); croc.y = I(145);
+        croc.x = croc.dir == 1 ? I(-30 - EDGE) : I(350 + EDGE); croc.y = I(145);
         croc.vx = (F(2.2) + F(.2) * difficulty) * croc.dir;
     } else if (croc.state == 1) {
         croc.x += croc.vx;
@@ -755,7 +761,7 @@ static void update_croc(void) {
         if (croc.timer <= 0) { croc.state = 3; croc.vx = -croc.vx; }
     } else if (croc.state == 3) {
         croc.x += croc.vx;
-        if (croc.x < I(-40) || croc.x > I(360)) {
+        if (croc.x < I(-40 - EDGE) || croc.x > I(360 + EDGE)) {
             croc.state = 0;
             if (croc.boss) { croc.wait = 50; croc.dir = -croc.dir; }
         }
@@ -987,13 +993,13 @@ static void update_game(void) {
         dragonfly_on = 1;
         next_dragonfly = MS(14000) + rnd(MS(8000)) - difficulty * MS(500);
         int from_left = rnd(2);
-        dragon_x = from_left ? I(-20) : I(340); dragon_vx = from_left ? F(3.8) : F(-3.8);
+        dragon_x = from_left ? I(-20 - EDGE) : I(340 + EDGE); dragon_vx = from_left ? F(3.8) : F(-3.8);
         dragon_y = I(15 + rnd(30));
         if (!seen_dragonfly) { seen_dragonfly = 1; show_hint("DRAGONFLY THIRTY SLOW MO", 2800); }
     }
     if (dragonfly_on) {
         dragon_time += F(.25); dragon_x += dragon_vx; dragon_y += mul(fsin(dragon_time), F(2.5));
-        if (dragon_x < I(-40) || dragon_x > I(360)) dragonfly_on = 0;
+        if (dragon_x < I(-40 - EDGE) || dragon_x > I(360 + EDGE)) dragonfly_on = 0;
     }
     if (slow_motion > 0) slow_motion--;
 
@@ -1256,7 +1262,7 @@ static void draw_bubble(int x, int y, int type) {   /* tela */
     text(x - 2, y - 3, pw_letter[type], 0);
 }
 static void draw_fireflies(void) {
-    for (int i = 0; i < 6; i++) {
+    for (int i = -(EDGE / 52); i < 6 + EDGE / 52; i++) {
         fx t = ticks * F(.02) + I(i * 7);
         int x = 30 + i * 52 + TRUNC(fsin(t) * 26), y = 45 + (i * 23) % 60 + TRUNC(fsin(t * 2 + I(i)) * 12);
         int on = (ticks + i * 37) % 100;
@@ -1326,12 +1332,12 @@ static void draw_game(void) {
     dma_copy(draw_page, background_game, WORLD_BOTTOM * SCREEN_W / 4);
     fx slope = mul(tilt, F(.06));
     if (look >= LOOK_DUSK) draw_fireflies();
-    if (rain) for (int i = 0; i < 28; i++) {
-        int x = (i * 73 + ticks) % 330 - 5, y = (i * 41 + ticks * 5) % 190;
+    if (rain) for (int i = 0; i < 28 + EDGE / 6; i++) {
+        int x = (i * 73 + ticks) % (330 + 2 * EDGE) - 5 - EDGE, y = (i * 41 + ticks * 5) % 190;
         line_w(x, y, x - 1, y + 5, 133);
     }
     if (wind_timer) for (int i = 0; i < 7; i++) {
-        int x = ((i * 97 + ticks * 7 * wind_dir) % 380 + 380) % 380 - 30, y = 18 + i * 15;
+        int span = 380 + 2 * EDGE, x = ((i * 97 + ticks * 7 * wind_dir) % span + span) % span - 30 - EDGE, y = 18 + i * 15;
         line_w(x, y, x + 20, y, 132);
     }
     int ry = 147 + TRUNC(tilt_speed * 3);
