@@ -6,7 +6,7 @@ package io.github.gabrielchristino.lillyflip;
  * Nao olha modelo nem orientacao, so o espaco util e a densidade. Sem classes do Android, para testar no PC.
  */
 final class Layout {
-    static final int A = 1, SELECT = 4, START = 8, RIGHT = 16, LEFT = 32, UP = 64, BACK = 1 << 12;
+    static final int A = 1, SELECT = 4, START = 8, RIGHT = 16, LEFT = 32, BACK = 1 << 12;
     static final int UI_TAP = 0, UI_MENU = 1, UI_PLAY = 2, UI_TUTORIAL = 3, UI_PAUSED = 4;
     private static final float HUD = 19f / 160;     // faixa do placar, embaixo da tela do jogo
 
@@ -26,12 +26,12 @@ final class Layout {
     }
 
     final Button left = new Button(LEFT, "", true), right = new Button(RIGHT, "", true);
-    final Button tongue = new Button(A, "TONGUE", true), aim = new Button(UP | A, "UP", true);
+    final Button tongue = new Button(A, "TONGUE", true);
     final Button pause = new Button(START, "", false), skip = new Button(SELECT, "SKIP", false);
     final Button play = new Button(START, "PLAY", true);
     final Button resume = new Button(START, "RESUME", false), quit = new Button(BACK, "MENU", false);
-    private final Button[][] shown = { {}, { play }, { left, right, aim, tongue, pause },
-            { left, right, aim, tongue, pause, skip }, { resume, quit } };
+    private final Button[][] shown = { {}, { play }, { left, right, tongue, pause },
+            { left, right, tongue, pause, skip }, { resume, quit } };
     float gameX, gameY, gameW, gameH;               // parte central, onde se joga
     float viewX, viewW;                             // tudo o que e desenhado
     int columns = 240;                              // viewW em pixels do jogo
@@ -66,13 +66,11 @@ final class Layout {
         if (below) cy = Math.min(cy, gameY + gameH + panel * .62f + (sh - panel - gameH) * .25f);
         left.set(x0 + m + u / 2, cy, u, u);
         right.set(left.x + u * 1.12f, cy, u, u);
-        tongue.set(x1 - m - u * .6f, cy - u * .1f, u * 1.2f, u * 1.2f);
-        // o da mira fica em cima do outro, ou ao lado quando ha pouca altura
-        if (below) aim.set(tongue.x - u * 1.15f, tongue.y - u * .1f, u * .92f, u * .92f);
-        else aim.set(tongue.x, tongue.y - u * 1.15f, u * .92f, u * .92f);
+        float big = u * 1.45f;
+        tongue.set(x1 - m - big / 2, cy + u / 2 - big / 2, big, big);
         pause.set(x1 - m - side / 2, y0 + m + side / 2, side, side);
         skip.set(x0 + m + side * .8f, y0 + m + side / 2, side * 1.6f, side);
-        play.set(tongue.x, tongue.y, u * 1.2f, u * 1.2f);
+        play.set(tongue.x, tongue.y, big, big);
         if (!below && gameX + gameW * .975f > play.x - play.w / 2) {        // cobriria os recordes: vai para cima da lua
             float d = Math.min(play.w, gameH * .19f);
             play.set(gameX + gameW * .86f, gameY + gameH * .1f, d, d);
@@ -100,9 +98,7 @@ final class Layout {
             if (small && b.near(x, y, 6 * dp)) return b.key;
         }
         if (!game) return 0;
-        if (x < (right.x + right.w / 2 + aim.x - aim.w / 2) / 2) return x < (left.x + right.x) / 2 ? LEFT : RIGHT;
-        return dist(aim, x, y) < dist(tongue, x, y) ? aim.key : tongue.key;
+        if (x > (right.x + right.w / 2 + tongue.x - tongue.w / 2) / 2) return tongue.key;
+        return x < (left.x + right.x) / 2 ? LEFT : RIGHT;
     }
-
-    private static float dist(Button b, float x, float y) { return (float) Math.hypot(x - b.x, y - b.y) / b.w; }
 }

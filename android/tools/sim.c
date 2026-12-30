@@ -26,6 +26,13 @@ int main(int argc, char **argv) {
         if (!strcmp(cmd, "width")) { int v; sscanf(line, "%*s %d", &v); port_width(v); continue; }
         if (!strcmp(cmd, "look")) { int v; sscanf(line, "%*s %d", &v); tutorial_done = 1; tut_step = 0; apply_look(v); rain = v == 1; wind_timer = v == 2 ? 200 : 0; wind_dir = 1; continue; }
         if (!strcmp(cmd, "croc")) { croc.state = 1; croc.dir = 1; croc.x = I(-30 - EDGE); croc.y = I(145); croc.vx = F(2.2); continue; }
+        if (!strcmp(cmd, "tongue")) {        /* tongue toque cima dx dy: pega a mosca nessa posicao? */
+            int t, up, dx, dy; sscanf(line, "%*s %d %d %d %d", &t, &up, &dx, &dy); port_touch(t);
+            for (int i = 0; i < MAX_LOGS; i++) logs[i].y = I(-60);
+            bubble.on = dragonfly_on = croc.state = tongue_on = tongue_cooldown = 0; facing = 1;
+            fly.x = frog_x + I(22 + dx); fly.y = frog_y + I(dy - 11); int before = score; use_tongue(up);
+            printf("toque=%d cima=%d dx=%d dy=%d pegou=%d\n", t, up, dx, dy, score > before); port_touch(1); continue; }
+        if (!strcmp(cmd, "tut")) { tut_step = 4; tut_timer = tut_flag = tut_caught = 0; port_touch(strstr(line, "toque") != 0); continue; }
         if (!strcmp(cmd, "tap")) { int x, y; sscanf(line, "%*s %d %d", &x, &y); int r = port_tap(x, y); printf("tap %d,%d=%d ui=%d frog=%d mode=%d\n", x, y, r, port_ui(), frog_color, mode); continue; }
         if (!strcmp(cmd, "highscore")) { state = NEW_HIGH_SCORE; score = 700; new_position = 2; initial_index = 0; over_unlock = 0; continue; }
         if (!strcmp(cmd, "icon")) {

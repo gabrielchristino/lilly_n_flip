@@ -170,8 +170,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
     }
 
     private void drawButton(Canvas c, Layout.Button b) {
-        int keys = touchKeys;
-        boolean on = b == layout.tongue ? (keys & (Core.A | Core.UP)) == Core.A : (keys & b.key) == b.key;
+        boolean on = (touchKeys & b.key) == b.key;
         float grow = on ? .94f : 1, s = Math.min(b.w, b.h);
         rect.set(b.x - b.w / 2 * grow, b.y - b.h / 2 * grow, b.x + b.w / 2 * grow, b.y + b.h / 2 * grow);
         float radius = b.round ? s / 2 : s * .25f;
@@ -189,9 +188,6 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         else if (b == layout.pause) {
             c.drawRect(b.x - s * .2f, b.y - s * .22f, b.x - s * .06f, b.y + s * .22f, shape);
             c.drawRect(b.x + s * .06f, b.y - s * .22f, b.x + s * .2f, b.y + s * .22f, shape);
-        } else if (b == layout.aim) {
-            triangle(c, b.x, b.y - s * .14f, s * .17f, 270);
-            caption(c, b, s * .22f, s * .22f);
         } else caption(c, b, 0, b.round ? s * .2f : s * .36f);
     }
 

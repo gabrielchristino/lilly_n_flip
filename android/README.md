@@ -27,7 +27,7 @@ keyPassword=...
 
 ## Controles
 
-Na partida: ◀ ▶ à esquerda (segure para pular mais alto), TONGUE e UP (língua para cima) à direita.
+Na partida: ◀ ▶ à esquerda (segure para pular mais alto), TONGUE à direita (mira sozinha: primeiro à frente, depois em cima).
 Não precisa acertar o desenho: cada metade da tela vale para o botão mais perto. Nos menus, toque
 direto no sapo, no modo, no chapéu, no som ou nas letras do recorde.
 

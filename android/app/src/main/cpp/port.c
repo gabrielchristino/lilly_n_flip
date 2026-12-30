@@ -26,7 +26,7 @@ static int touch_mode = 1;
 static const char *label(const char *s) {
     static const char *const swap[][2] = {
         { "PRESS RIGHT TO JUMP", "TAP > TO JUMP RIGHT" }, { "NOW JUMP LEFT TO BALANCE", "NOW TAP < TO BALANCE" },
-        { "PRESS A TO CATCH THE FLY", "TAP TONGUE TO CATCH THE FLY" }, { "HOLD UP + A TO AIM UP", "TAP UP TO AIM UP" },
+        { "PRESS A TO CATCH THE FLY", "TAP TONGUE TO CATCH THE FLY" }, { "HOLD UP + A TO AIM UP", "TAP TONGUE TO CATCH THE FLY" },
         { "SELECT: SKIP TUTORIAL", "TAP SKIP TO SKIP TUTORIAL" }, { "L:SOUND", "SOUND" }, { "R:MUSIC", "MUSIC" },
         { "SELECT:CHALLENGES", "CHALLENGES" }, { "B:HAT", "HAT" }, { "PRESS A", "TAP TO CONTINUE" },
         { "A:CHOOSE  B:ERASE", "TAP THE LETTERS" }, { "START:TUTORIAL  SELECT:ABOUT", "TUTORIAL            ABOUT" },

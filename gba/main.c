@@ -547,7 +547,10 @@ static void use_tongue(int up) {
     if (tongue_on || tongue_cooldown > 0) return;
     int mx = TRUNC(frog_x) + 10 + 12 * facing, my = TRUNC(frog_y) - 11;
     int reach = pw_timer[PW_TONGUE] ? reach_base * 2 : reach_base;
-    int best = T_NONE, best_d = 0x7FFFFFFF, bx = 0, by = 0, best_log = 0;
+    int best = T_NONE, best_d = 0x7FFFFFFF, bx = 0, by = 0, best_log = 0, above = up;
+#ifdef PORT
+search:
+#endif
     for (int kind = T_BUBBLE; kind <= T_BOSS; kind++) {
         for (int i = 0; i < (kind == T_LOG ? log_count : 1); i++) {
             int x, y, w = 1;
@@ -562,13 +565,16 @@ static void use_tongue(int up) {
                 x = croc_head_x(); y = TRUNC(croc.y) - 4;
             } else if (!boss_target(&x, &y)) continue;
             int dx = x - mx, dy = y - my;
-            if (up ? iabs(dx) > 55 : dx * facing < -40) continue;
+            if (above ? iabs(dx) > 55 : dx * facing < -40) continue;
             int d = dx * dx + dy * dy;
             if (d > reach * reach) continue;
             d *= w;
             if (d < best_d) { best_d = d; best = kind; bx = x; by = y; best_log = i; }
         }
     }
+#ifdef PORT
+    if (best == T_NONE && touch_mode && !above) { above = 1; goto search; }   /* um botao so: nada na frente, tenta em cima */
+#endif
     tongue_on = 1; tongue_timer = 8;
     if (best == T_NONE) {                            /* errou: estica e volta */
         tongue_x = up ? mx : mx + facing * reach * 3 / 5;
@@ -887,7 +893,13 @@ static void update_tutorial(fx slope) {
     case 4: case 5:                                  /* pegar a mosca: na frente e depois em cima */
         if (tut_caught) {
             if (tut_flag == 0) { tut_flag = 1; tut_timer = 0; }
-            if (tut_timer > 30) { tut_next(); if (tut_step == 6) place_tut_log(); }
+            if (tut_timer > 30) {
+                tut_next();
+#ifdef PORT
+                if (touch_mode && tut_step == 5) tut_step = 6;       /* no toque nao ha botao de mirar para cima */
+#endif
+                if (tut_step == 6) place_tut_log();
+            }
             break;
         }
         fly_golden = 0;
