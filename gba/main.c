@@ -94,7 +94,9 @@ static u32 seed = 0x1234567;
 static int rnd(int n) { seed = seed * 1664525 + 1013904223; return (int)(((seed >> 16) * (u32)n) >> 16); }
 
 /* --- save (SRAM, 8 bits) --- */
+#ifndef PORT                  /* outras plataformas: ver android/app/src/main/cpp/port.c */
 #define SRAM ((volatile u8 *)0x0E000000)
+#endif
 static u8 checksum(const u8 *p, int n) { u8 c = 0x5A; while (n--) c = c * 31 + *p++; return c; }
 static void save_all(void) {
     const u8 *p = (const u8 *)&save;
@@ -126,7 +128,9 @@ static const u8 sky_rgb[LOOK_NIGHT][8][3] = {
 static const u8 body_y[LOOK_COUNT] = { 30, 42, 50, 40, 28 };
 static const u8 has_stars[LOOK_COUNT] = { 0, 0, 0, 1, 1 };
 static const char *const look_name[LOOK_COUNT] = { "MORNING", "AFTERNOON", "SUNSET", "DUSK", "NIGHT" };
+#ifndef PORT
 #define PAL ((volatile u16 *)0x05000000)
+#endif
 static void set_look(int l) {
     static const u8 night_src[8] = { 240, 241, 242, 243, 239, 131, 132, 133 };
     for (int i = 0; i < 8; i++) {
@@ -318,9 +322,11 @@ static void draw_log(int lx, int ly) {              /* em 1/4 */
 
 static EWRAM u16 background[SCREEN_W * SCREEN_H / 2] __attribute__((aligned(4)));
 static EWRAM u16 background_game[SCREEN_W * SCREEN_H / 2] __attribute__((aligned(4)));
+#ifndef PORT
 static void dma_copy(void *dst, const void *src, int words) {
     REG32(0xD4) = (u32)src; REG32(0xD8) = (u32)dst; REG32(0xDC) = 0x84000000 | words;
 }
+#endif
 /* Cenario completo na pagina atual. l < 0: menu (lua da paleta original). */
 static void draw_scenery(int l) {
     static const u8 band_end[8] = { 30, 50, 60, 70, 75, 110, 130, 214 };
@@ -1081,9 +1087,12 @@ static void press(int k) {
         }
     }
 }
+#ifndef PORT
+#define KEYINPUT REG16(0x130)
+#endif
 static void read_keys(void) {           /* reproduz a repeticao de tecla do Windows */
     static int previous, held;
-    int now = ~REG16(0x130) & 0x3FF, k = now & ~previous;
+    int now = ~KEYINPUT & 0x3FF, k = now & ~previous;
     held = now == previous ? held + 1 : 0;
     previous = now; keys_now = now;
     int repeat = state == PLAYING ? KEY_LEFT | KEY_RIGHT | KEY_A | KEY_B
@@ -1544,6 +1553,7 @@ static void draw_about(void) {
     text_center(142, "PRESS ANY BUTTON", 252);
 }
 
+#ifndef PORT
 /* --- maquina --- */
 static volatile int vblanks;
 static IWRAM void irq(void) {
@@ -1590,3 +1600,4 @@ int main(void) {
         REG32(0x2C) = shaking ? (rnd(6) - 3) * 256 : 0;
     }
 }
+#endif

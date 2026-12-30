@@ -16,6 +16,7 @@ void set_music(int night) {
     track = t; track_length = night ? music_night_length : music_length; note_index = -1; note_left_us = 0;
 }
 
+#ifndef PORT
 static void start(int dma, u32 fifo, const s8 *p) {
     REG32(dma + 8) = 0;
     REG32(dma) = (u32)p;
@@ -32,6 +33,7 @@ void audio_init(void) {
     REG16(0x102) = 0x80;
     note_index = -1; track_length = music_length;
 }
+#endif
 void play_sfx(int id) {
     if (!sfx_paused && (sfx_request < 0 || sfx_priority[id] >= sfx_priority[sfx_request])) sfx_request = id;
 }

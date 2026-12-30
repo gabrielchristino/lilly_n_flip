@@ -4,8 +4,13 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 typedef signed char s8; typedef short s16; typedef int s32; typedef long long s64;
 #define REG16(a) (*(volatile u16 *)(0x04000000 + (a)))
 #define REG32(a) (*(volatile u32 *)(0x04000000 + (a)))
+#ifdef PORT
+#define IWRAM
+#define EWRAM
+#else
 #define IWRAM __attribute__((section(".iwram"), target("arm"), noinline))
 #define EWRAM __attribute__((section(".ewram")))
+#endif
 enum { KEY_A = 1, KEY_B = 2, KEY_SELECT = 4, KEY_START = 8, KEY_RIGHT = 16, KEY_LEFT = 32,
        KEY_UP = 64, KEY_DOWN = 128, KEY_R = 256, KEY_L = 512 };
 

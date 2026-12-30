@@ -1,0 +1,43 @@
+/* Testa o nucleo no PC. Uso: sim <roteiro> <pasta> [save]
+   Roteiro: linhas "quadros teclas [nome]" (nome = grava PPM no fim do trecho);
+   "back" e "pause" chamam os botoes do sistema. "fuzz N semente" aperta teclas ao acaso.
+   "icon" grava os icones. */
+#include "../app/src/main/cpp/port.c"
+#include <stdlib.h>
+static unsigned char px[240 * 160 * 4]; static short pcm[PORT_SAMPLES];
+static void ppm(const char *dir, const char *name) {
+    char p[600]; snprintf(p, sizeof p, "%s/%s.ppm", dir, name);
+    FILE *f = fopen(p, "wb"); if (!f) exit(2);
+    fprintf(f, "P6 240 160 255\n");
+    for (int i = 0; i < 240 * 160; i++) fwrite(px + i * 4, 3, 1, f);
+    fclose(f);
+}
+int main(int argc, char **argv) {
+    char line[200], cmd[32], name[64];
+    if (argc < 3) return 1;
+    port_init(argc > 3 ? argv[3] : 0);
+    FILE *f = fopen(argv[1], "r"); if (!f) return 1;
+    char w[600]; snprintf(w, sizeof w, "%s/audio.raw", argv[2]); FILE *a = fopen(w, "wb");
+    while (fgets(line, sizeof line, f)) {
+        int keys = 0, n; name[0] = 0;
+        if (sscanf(line, "%31s", cmd) != 1) continue;
+        if (!strcmp(cmd, "back")) { printf("back=%d state=%d paused=%d\n", port_back(), state, paused); continue; }
+        if (!strcmp(cmd, "pause")) { port_pause(); printf("pause state=%d paused=%d\n", state, paused); continue; }
+        if (!strcmp(cmd, "icon")) {
+            static const s8 ex[8] = { 0, 28, 40, 28, 0, -28, -40, -28 }, ey[8] = { -12, -9, 0, 9, 12, 9, 0, -9 };
+            fill(0, 0, 240, 160, 255); draw_pad(160, 126, ex, ey, 0, 5, 0);
+            draw_frog_ex(1, 0, 4 * 158, 4 * 116, 235, 235, 1, 0, 1, 0);
+            for (int i = 0; i < 240 * 160; i++) { int c = ((u8 *)port_page)[i], v = c == 255 ? 0x7C1F : port_pal[c];
+                for (int k = 0; k < 3; k++) px[i * 4 + k] = (v >> 5 * k & 31) << 3; }
+            ppm(argv[2], "icon"); continue; }
+        if (!strcmp(cmd, "fuzz")) {
+            int total, s, seen[6] = { 0 }, best = 0; sscanf(line, "%*s %d %d", &total, &s); srand(s); int k = 0;
+            for (int i = 0; i < total; i++) { if (rand() % 7 == 0) k = rand() & rand() & 0x3FF; port_frame(k, px, pcm); seen[state]++; if (stage > best) best = stage; }
+            printf("fuzz ok menu=%d play=%d over=%d hs=%d about=%d chall=%d stage=%d\n", seen[0], seen[1], seen[2], seen[3], seen[4], seen[5], best);
+            continue; }
+        sscanf(line, "%d %i %63s", &n, &keys, name);
+        while (n--) { port_frame(keys, px, pcm); fwrite(pcm, 2, PORT_SAMPLES, a); }
+        if (name[0]) { ppm(argv[2], name); printf("%s state=%d paused=%d score=%d lives=%d tut=%d\n", name, state, paused, score, lives, tut_step); }
+    }
+    fclose(a); return 0;
+}
