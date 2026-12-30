@@ -14,6 +14,23 @@ static int port_keys;
 #define KEYINPUT (~port_keys)
 static void dma_copy(void *dst, const void *src, int words) { memcpy(dst, src, words * 4); }
 
+/* Textos da versao de GBA trocados quando se joga por toque. */
+static int touch_mode = 1;
+static const char *label(const char *s) {
+    static const char *const swap[][2] = {
+        { "PRESS RIGHT TO JUMP", "TAP > TO JUMP RIGHT" }, { "NOW JUMP LEFT TO BALANCE", "NOW TAP < TO BALANCE" },
+        { "PRESS A TO CATCH THE FLY", "TAP TONGUE TO CATCH THE FLY" }, { "HOLD UP + A TO AIM UP", "TAP UP TO AIM UP" },
+        { "SELECT: SKIP TUTORIAL", "TAP SKIP TO SKIP TUTORIAL" }, { "L:SOUND", "SOUND" }, { "R:MUSIC", "MUSIC" },
+        { "SELECT:CHALLENGES", "CHALLENGES" }, { "B:HAT", "HAT" }, { "PRESS A", "TAP TO CONTINUE" },
+        { "A:CHOOSE  B:ERASE", "TAP THE LETTERS" }, { "START:TUTORIAL  SELECT:ABOUT", "TUTORIAL            ABOUT" },
+        { "PRESS ANY BUTTON", "TAP TO GO BACK" } };
+    if (touch_mode) for (unsigned i = 0; i < sizeof swap / sizeof *swap; i++) if (!strcmp(s, swap[i][0])) return swap[i][1];
+    return s;
+}
+#define text(x, y, s, c) text(x, y, label(s), c)
+#define text_center(y, s, c) text_center(y, label(s), c)
+#define text_width(s) text_width(label(s))
+
 #include "../../../../../gba/main.c"
 
 /* --- som: canal A = banjo, B = efeitos --- */
@@ -79,6 +96,7 @@ void port_frame(int keys, unsigned char *rgba, short *pcm) {
     port_keys = keys;
     step();
     audio_vblank();
+    if (!b_kind) channel[1].p = 0;      /* zumbido que acabou no quadro em que foi desligado */
     mix(pcm);
     flush_save();
 
@@ -112,4 +130,29 @@ int port_back(void) {
     if (state == PLAYING && !paused && alive == 1) port_pause();
     else if (state != NEW_HIGH_SCORE) go(MENU);    /* nao perde o recorde sem querer */
     return 1;
+}
+
+void port_touch(int on) { touch_mode = on; }
+int port_ui(void) {
+    if (state == MENU) return UI_MENU;
+    if (state != PLAYING) return UI_TAP;
+    return paused ? UI_PAUSED : tut_step ? UI_TUTORIAL : UI_PLAY;
+}
+static int inside(int x, int y, int x0, int y0, int x1, int y1) { return x >= x0 && x < x1 && y >= y0 && y < y1; }
+/* Areas um pouco maiores que o desenho de draw_menu, draw_over e draw_challenges. */
+int port_tap(int x, int y) {
+    int k = 0;
+    if (fade_state == 1 || !inside(x, y, 0, 0, SCREEN_W, SCREEN_H)) return 0;
+    if (state == MENU) {
+        if (y >= 142) k = x < 50 ? KEY_L : x < 112 ? KEY_R : KEY_SELECT;
+        else if (save.unlocked && inside(x, y, 0, 128, 38, 142)) k = KEY_B;
+        else if (inside(x, y, 38, 110, 150, 142)) k = KEY_RIGHT;                /* modo */
+        else if (inside(x, y, 0, 44, 150, 110)) k = KEY_UP;                     /* sapo */
+    } else if (state == CHALLENGES) k = y < 136 ? KEY_A : x < SCREEN_W / 2 ? KEY_START : KEY_SELECT;
+    else if (state == ABOUT || state == GAME_OVER) k = KEY_A;
+    else if (state == NEW_HIGH_SCORE && ticks >= over_unlock && inside(x, y, 24, 57, 220, 133)) {
+        cursor_col = (x - 24) / 28; cursor_row = (y - 57) / 19; k = KEY_A;
+    }
+    if (k) press(k);
+    return k != 0;
 }

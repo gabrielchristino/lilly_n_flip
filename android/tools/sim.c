@@ -23,6 +23,8 @@ int main(int argc, char **argv) {
         if (sscanf(line, "%31s", cmd) != 1) continue;
         if (!strcmp(cmd, "back")) { printf("back=%d state=%d paused=%d\n", port_back(), state, paused); continue; }
         if (!strcmp(cmd, "pause")) { port_pause(); printf("pause state=%d paused=%d\n", state, paused); continue; }
+        if (!strcmp(cmd, "tap")) { int x, y; sscanf(line, "%*s %d %d", &x, &y); int r = port_tap(x, y); printf("tap %d,%d=%d ui=%d frog=%d mode=%d\n", x, y, r, port_ui(), frog_color, mode); continue; }
+        if (!strcmp(cmd, "highscore")) { state = NEW_HIGH_SCORE; score = 700; new_position = 2; initial_index = 0; over_unlock = 0; continue; }
         if (!strcmp(cmd, "icon")) {
             static const s8 ex[8] = { 0, 28, 40, 28, 0, -28, -40, -28 }, ey[8] = { -12, -9, 0, 9, 12, 9, 0, -9 };
             fill(0, 0, 240, 160, 255); draw_pad(160, 126, ex, ey, 0, 5, 0);
@@ -32,7 +34,7 @@ int main(int argc, char **argv) {
             ppm(argv[2], "icon"); continue; }
         if (!strcmp(cmd, "fuzz")) {
             int total, s, seen[6] = { 0 }, best = 0; sscanf(line, "%*s %d %d", &total, &s); srand(s); int k = 0;
-            for (int i = 0; i < total; i++) { if (rand() % 7 == 0) k = rand() & rand() & 0x3FF; port_frame(k, px, pcm); seen[state]++; if (stage > best) best = stage; }
+            for (int i = 0; i < total; i++) { if (rand() % 7 == 0) k = rand() & rand() & 0x3FF; if (rand() % 40 == 0) port_tap(rand() % 260 - 10, rand() % 180 - 10); port_frame(k, px, pcm); seen[state]++; if (stage > best) best = stage; }
             printf("fuzz ok menu=%d play=%d over=%d hs=%d about=%d chall=%d stage=%d\n", seen[0], seen[1], seen[2], seen[3], seen[4], seen[5], best);
             continue; }
         sscanf(line, "%d %i %63s", &n, &keys, name);

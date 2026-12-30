@@ -6,11 +6,13 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -28,7 +30,8 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
     private final short[] pcm = new short[Core.SAMPLES];
     private final Paint pixels = new Paint(), shape = new Paint(Paint.ANTI_ALIAS_FLAG), label = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
-    private volatile int touchKeys, padKeys;
+    private volatile int touchKeys, padKeys, ui = Core.UI_MENU;
+    private int latched;                        // toque curto: vale pelo menos um quadro (LOCK)
     private volatile boolean running, hidePad;
     private boolean surfaceReady, resumed;
     private int insetL, insetT, insetR, insetB;
@@ -104,7 +107,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         while (running) {
             int steps = 0;
             while (System.nanoTime() >= next && steps < 4) {
-                synchronized (LOCK) { Core.frame(touchKeys | padKeys, rgba, pcm); }
+                synchronized (LOCK) { Core.frame(touchKeys | padKeys | latched, rgba, pcm); latched = 0; ui = Core.ui(); }
                 steps++;
                 double pace = 1;
                 if (audio != null) {
@@ -153,7 +156,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
             synchronized (layout) {
                 rect.set(layout.gameX, layout.gameY, layout.gameX + layout.gameW, layout.gameY + layout.gameH);
                 c.drawBitmap(screen, null, rect, pixels);
-                if (!hidePad) for (Layout.Button b : layout.all) drawButton(c, b);
+                if (!hidePad) for (Layout.Button b : layout.buttons(ui)) drawButton(c, b);
             }
         } finally {
             holder.unlockCanvasAndPost(c);
@@ -161,47 +164,83 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
     }
 
     private void drawButton(Canvas c, Layout.Button b) {
-        boolean on = (touchKeys & b.key) != 0;
-        rect.set(b.x - b.w / 2 + 3, b.y - b.h / 2 + 3, b.x + b.w / 2 - 3, b.y + b.h / 2 - 3);
-        float radius = b.round ? b.w / 2 : Math.min(b.w, b.h) * .22f;
-        shape.setColor(on ? 0xB07CC850 : 0x50A0C8A0);
+        int keys = touchKeys;
+        boolean on = b == layout.tongue ? (keys & (Core.A | Core.UP)) == Core.A : (keys & b.key) == b.key;
+        float grow = on ? .94f : 1, s = Math.min(b.w, b.h);
+        rect.set(b.x - b.w / 2 * grow, b.y - b.h / 2 * grow, b.x + b.w / 2 * grow, b.y + b.h / 2 * grow);
+        float radius = b.round ? s / 2 : s * .25f;
+        shape.setStyle(Paint.Style.FILL);
+        shape.setColor(on ? 0xC07CC850 : 0x70102818);
         c.drawRoundRect(rect, radius, radius, shape);
-        label.setColor(on ? 0xFFFFFFFF : 0xC0FFFFFF);
-        boolean arrow = b.key >= Core.RIGHT && b.key <= Core.DOWN;
-        if (arrow) {
-            float s = b.w * .2f;
-            int turn = b.key == Core.RIGHT ? 0 : b.key == Core.DOWN ? 90 : b.key == Core.LEFT ? 180 : 270;
-            c.save();
-            c.rotate(turn, b.x, b.y);
-            shape.setColor(label.getColor());
-            arrowPath.rewind();
-            arrowPath.moveTo(b.x + s, b.y); arrowPath.lineTo(b.x - s * .7f, b.y - s); arrowPath.lineTo(b.x - s * .7f, b.y + s);
-            arrowPath.close();
-            c.drawPath(arrowPath, shape);
-            c.restore();
-        } else {
-            label.setTextSize(b.round ? b.h * .42f : Math.min(b.h * .42f, b.w / b.label.length() * 1.35f));
-            c.drawText(b.label, b.x, b.y - (label.ascent() + label.descent()) / 2, label);
-        }
+        shape.setStyle(Paint.Style.STROKE);
+        shape.setStrokeWidth(s * .035f);
+        shape.setColor(on ? 0xFFFFFFFF : 0xB07CC850);
+        c.drawRoundRect(rect, radius, radius, shape);
+        shape.setStyle(Paint.Style.FILL);
+        shape.setColor(0xE0FFFFFF);
+        label.setColor(0xF0FFFFFF);
+        if (b == layout.left || b == layout.right) triangle(c, b.x, b.y, s * .24f, b == layout.left ? 180 : 0);
+        else if (b == layout.pause) {
+            c.drawRect(b.x - s * .2f, b.y - s * .22f, b.x - s * .06f, b.y + s * .22f, shape);
+            c.drawRect(b.x + s * .06f, b.y - s * .22f, b.x + s * .2f, b.y + s * .22f, shape);
+        } else if (b == layout.aim) {
+            triangle(c, b.x, b.y - s * .14f, s * .17f, 270);
+            caption(c, b, s * .22f, s * .22f);
+        } else caption(c, b, 0, b.round ? s * .2f : s * .36f);
     }
-    private final android.graphics.Path arrowPath = new android.graphics.Path();
+
+    private void caption(Canvas c, Layout.Button b, float dy, float size) {
+        label.setTextSize(size);
+        float w = label.measureText(b.label), max = b.w * .84f;
+        if (w > max) label.setTextSize(size * max / w);
+        c.drawText(b.label, b.x, b.y + dy - (label.ascent() + label.descent()) / 2, label);
+    }
+
+    private final Path arrow = new Path();
+    private void triangle(Canvas c, float x, float y, float s, float turn) {
+        arrow.rewind();
+        arrow.moveTo(x + s, y); arrow.lineTo(x - s * .7f, y - s); arrow.lineTo(x - s * .7f, y + s);
+        arrow.close();
+        c.save(); c.rotate(turn, x, y); c.drawPath(arrow, shape); c.restore();
+    }
 
     // --- toque e controle ---
+    @SuppressLint("ClickableViewAccessibility")
     @Override public boolean onTouchEvent(MotionEvent e) {
-        int action = e.getActionMasked(), keys = 0;
-        hidePad = false;
-        if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
-            synchronized (layout) {
+        int action = e.getActionMasked(), now = ui, keys = 0, tapped = 0;
+        boolean down = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN;
+        if (hidePad) { hidePad = false; synchronized (LOCK) { Core.touch(true); } }
+        boolean playing = now == Core.UI_PLAY || now == Core.UI_TUTORIAL;
+        synchronized (layout) {
+            if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL && playing) {
                 for (int i = 0; i < e.getPointerCount(); i++) {
                     if (action == MotionEvent.ACTION_POINTER_UP && i == e.getActionIndex()) continue;
-                    keys |= layout.keysAt(e.getX(i), e.getY(i));
+                    keys |= layout.keysAt(now, e.getX(i), e.getY(i));
+                }
+            } else if (down) tapped = layout.keysAt(now, e.getX(e.getActionIndex()), e.getY(e.getActionIndex()));
+        }
+        int fresh = keys & ~touchKeys;
+        boolean feel = fresh != 0 || tapped != 0;
+        if (playing) synchronized (LOCK) { latched |= fresh; touchKeys = keys; }
+        else {
+            touchKeys = 0;
+            if (tapped == Layout.BACK) back();
+            else if (tapped != 0) synchronized (LOCK) { latched |= tapped; }
+            else if (down && now != Core.UI_PAUSED) {
+                float x = e.getX(e.getActionIndex()), y = e.getY(e.getActionIndex());
+                synchronized (LOCK) {
+                    feel = Core.tap((int) Math.floor((x - layout.gameX) * Core.W / layout.gameW),
+                            (int) Math.floor((y - layout.gameY) * Core.H / layout.gameH));
                 }
             }
         }
-        touchKeys = keys;
+        if (feel) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         return true;
     }
 
     /** Controle ou teclado em uso: os botoes da tela somem ate o proximo toque. */
-    void setPadKeys(int keys) { padKeys = keys; if (keys != 0) hidePad = true; }
+    void setPadKeys(int keys) {
+        padKeys = keys;
+        if (keys != 0 && !hidePad) { hidePad = true; synchronized (LOCK) { Core.touch(false); } }
+    }
 }

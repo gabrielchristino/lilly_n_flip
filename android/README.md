@@ -27,7 +27,13 @@ keyPassword=...
 
 ## Controles
 
-Botões na tela, controle Bluetooth/USB ou teclado (setas, Z/espaço = A, X = B, Enter = START,
+Na partida: ◀ ▶ à esquerda (segure para pular mais alto), TONGUE e UP (língua para cima) à direita.
+Não precisa acertar o desenho: cada metade da tela vale para o botão mais perto. Nos menus, toque
+direto no sapo, no modo, no chapéu, no som ou nas letras do recorde.
+
+`Layout.java` calcula tudo a partir do espaço livre e da densidade, sem casos por aparelho.
+
+Também funciona com controle Bluetooth/USB ou teclado (setas, Z/espaço = A, X = B, Enter = START,
 Tab = SELECT, Q = L, W = R). O botão voltar pausa; de novo, vai para o menu.
 
 ## Testar no PC

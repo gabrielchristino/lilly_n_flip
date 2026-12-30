@@ -12,6 +12,11 @@ final class Core {
 
     static native void init(String savePath);
     static native void frame(int keys, ByteBuffer rgba, short[] pcm);
+    static final int UI_TAP = 0, UI_MENU = 1, UI_PLAY = 2, UI_TUTORIAL = 3, UI_PAUSED = 4;
+
+    static native int ui();
+    static native void touch(boolean on);
+    static native boolean tap(int x, int y);
     static native void pause();
     static native boolean back();
 
