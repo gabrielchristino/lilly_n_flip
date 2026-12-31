@@ -53,7 +53,16 @@ int main(int argc, char **argv) {
         if (!strcmp(cmd, "endless")) { mode = MODE_ENDLESS; tutorial_done = 1; continue; }
         if (!strcmp(cmd, "die")) { alive = 0; continue; }
         if (!strcmp(cmd, "invited")) { port_invited(); continue; }
-        if (!strcmp(cmd, "answer")) { int v = gate_a * gate_b, d[2] = { v / 10, v % 10 }; for (int i = 0; i < 2; i++) { int q = (d[i] + 9) % 10; port_tap(40 + q % 5 * 40, 97 + q / 5 * 21); } continue; }
+        if (!strcmp(cmd, "answer") || !strcmp(cmd, "miss")) {     /* resposta certa ou errada */
+            int right = 0; for (int i = 0; i < 4; i++) if (gate_answer[i] == gate_a * gate_b) right = i;
+            port_tap(45 + (right + (cmd[0] == 'm')) % 4 * 50, 108); continue; }
+        if (!strcmp(cmd, "gates")) {        /* sempre uma so certa, sem repetir, e a certa em todos os lugares */
+            int at[4] = { 0 }, bad = 0;
+            for (int t = 0; t < 40000; t++) { open_gate(0); int hits = 0;
+                for (int i = 0; i < 4; i++) { if (gate_answer[i] == gate_a * gate_b) { hits++; at[i]++; } if (gate_answer[i] < 10 || gate_answer[i] > 99) bad++;
+                    for (int k = 0; k < i; k++) bad += gate_answer[i] == gate_answer[k]; }
+                bad += hits != 1; }
+            screen = SC_NONE; printf("gates ruins=%d lugares=%d %d %d %d\n", bad, at[0], at[1], at[2], at[3]); continue; }
         if (!strcmp(cmd, "events")) { int e = port_event(); printf("events=%d screen=%d ui=%d\n", e, screen, port_ui()); continue; }
         if (!strcmp(cmd, "hats")) { save.unlocked = 0x7E; continue; }
         if (!strcmp(cmd, "highscore")) { state = NEW_HIGH_SCORE; score = 700; new_position = 2; initial_index = 0; over_unlock = 0; continue; }

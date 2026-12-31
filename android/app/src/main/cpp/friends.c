@@ -9,7 +9,7 @@ static int friend_count[2], friend_status = FRIENDS_OFF, list_mode;
 static char news[2][NAME_LEN + 1];                   /* quem passou o jogador desde a ultima visita */
 static int events;
 enum { SC_NONE, SC_LIST, SC_GATE };
-static int screen, gate_for, gate_a, gate_b, gate_digit, gate_errors, invited;
+static int screen, gate_for, gate_a, gate_b, gate_errors, invited, gate_answer[4];
 static int best_before, last_score, passed_timer, passed_any;   /* disputa durante a partida */
 static char passed_name[NAME_LEN + 1];
 
@@ -65,8 +65,11 @@ int port_best(int m) { return m == MODE_ENDLESS ? save.endless_best : stages_bes
 void port_invited(void) { invited = 1; }
 
 static void open_gate(int act) {                     /* convites e login so com um adulto */
-    screen = SC_GATE; gate_for = act; gate_digit = 0;
-    gate_a = 6 + rnd(4); gate_b = 6 + rnd(4);        /* resposta sempre com dois digitos */
+    screen = SC_GATE; gate_for = act;
+    gate_a = 6 + rnd(4); gate_b = 6 + rnd(4);
+    /* quatro respostas: a certa em um lugar qualquer e tres dos quatro erros proximos */
+    int right = gate_a * gate_b, wrong[4] = { right + gate_a, right - gate_b, right + 10, right - 10 }, place = rnd(4), skip = rnd(4);
+    for (int i = 0; i < 4; i++) gate_answer[i] = i == place ? right : wrong[(skip + i) & 3];
 }
 static void open_list(void) {
     int m = news_mode();
@@ -80,15 +83,15 @@ static const char *next_friend(int m, int points, int *gap) {      /* o amigo ma
 }
 
 /* --- botoes: a mesma lista desenha e recebe o toque --- */
-enum { AC_BACK = 1, AC_ON, AC_OFF, AC_SIGN_IN, AC_CONSENT, AC_INVITE, AC_RANKING, AC_RETRY, AC_STAGES, AC_ENDLESS, AC_DIGIT };
+enum { AC_BACK = 1, AC_ON, AC_OFF, AC_SIGN_IN, AC_CONSENT, AC_INVITE, AC_RANKING, AC_RETRY, AC_STAGES, AC_ENDLESS, AC_ANSWER };
 typedef struct { int x0, y0, x1, y1; const char *s; int act; } Button;
 static int friend_buttons(Button *b) {
-    static const char digit[10][2] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+    static char answer[4][4];
     int n = 0;
     if (screen == SC_GATE) {
-        for (int i = 0; i < 10; i++) {
-            int x = 22 + i % 5 * 40, y = 88 + i / 5 * 21;
-            b[n++] = (Button){ x, y, x + 36, y + 18, digit[i], AC_DIGIT + digit[i][0] - '0' };
+        for (int i = 0; i < 4; i++) {
+            number(answer[i], gate_answer[i], 1);
+            b[n++] = (Button){ 22 + i * 50, 94, 68 + i * 50, 122, answer[i], AC_ANSWER + i };
         }
         b[n++] = (Button){ 72, 133, 168, 151, "BACK", AC_BACK };
         return n;
@@ -108,12 +111,11 @@ static int friend_buttons(Button *b) {
     if (friend_status != FRIENDS_OFF) b[n++] = (Button){ 166, 8, 222, 23, "TURN OFF", AC_OFF };
     return n;
 }
-static void gate_key(int d) {
-    if (!gate_digit) { if (d) gate_digit = d; return; }
-    if (gate_digit * 10 + d == gate_a * gate_b) {
+static void gate_tap(int i) {
+    if (gate_answer[i] == gate_a * gate_b) {
         gate_errors = 0; screen = SC_LIST;
         events |= gate_for == AC_ON ? EV_ON : gate_for == AC_INVITE ? EV_INVITE : EV_ADD;
-    } else if (++gate_errors >= 3) { gate_errors = 0; screen = SC_NONE; }
+    } else if (++gate_errors >= 2) { gate_errors = 0; screen = SC_NONE; }
     else open_gate(gate_for);
 }
 static int friends_tap(int x, int y) {
@@ -130,7 +132,7 @@ static int friends_tap(int x, int y) {
         case AC_STAGES: list_mode = MODE_STAGES; news[list_mode][0] = 0; break;
         case AC_ENDLESS: list_mode = MODE_ENDLESS; news[list_mode][0] = 0; break;
         case AC_RETRY: events |= EV_REFRESH; break;
-        default: gate_key(b[i].act - AC_DIGIT);
+        default: gate_tap(b[i].act - AC_ANSWER);
         }
         return 1;
     }
@@ -210,17 +212,12 @@ static void draw_friends(void) {
         mid(120, 10, title, 252);
         mid(120, 21, l1, 245); mid(120, 30, l2, 245);
         mid(120, 40, "ONLY ADD PEOPLE YOU KNOW", 245);
-        /* a conta diz para quem e, o que fazer e quantos numeros faltam */
+        /* a conta diz para quem e e o que fazer */
         if (gate_errors) mid(120, 54, "WRONG! TRY THIS ONE", (ticks / 16) & 1 ? 239 : 251);
-        else mid(120, 54, "ADULT: TYPE THE ANSWER", 251);
+        else mid(120, 54, "ADULT: TAP THE ANSWER", 251);
         number(s, gate_a, 1); cat(s, " X "); number(s + 4, gate_b, 1);
-        text(106 - text_width(s), 71, s, 252);
-        fill(112, 72, 118, 73, 252); fill(112, 75, 118, 76, 252);       /* a fonte nao tem o sinal de igual */
-        for (int i = 0; i < 2; i++) {
-            int on = i == (gate_digit != 0), x = 128 + i * 20;
-            frame(x, 66, x + 17, 82, on && (ticks / 16) & 1 ? 251 : 252, 243);
-        }
-        if (gate_digit) { number(s, gate_digit, 1); mid(137, 71, s, 252); }
+        text(130 - text_width(s), 74, s, 252);
+        fill(136, 75, 142, 76, 252); fill(136, 78, 142, 79, 252);       /* a fonte nao tem o sinal de igual */
     } else {
         if (friend_status == FRIENDS_READY) draw_ranking();
         else text(22, 12, "FRIENDS", 252);
