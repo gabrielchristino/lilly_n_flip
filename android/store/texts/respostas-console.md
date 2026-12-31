@@ -1,6 +1,6 @@
 # Respostas para os formulários do Play Console
 
-Conferir no console antes de enviar. Valem até a 1.0.1. O que muda na 1.1 está no fim.
+Conferir no console antes de enviar. Valem até a 1.0.1. O que mudou na 1.1 está no fim.
 
 - **Tipo / preço:** jogo, grátis. Categoria: Arcade.
 - **Acesso ao app:** tudo liberado, sem login.
@@ -12,12 +12,14 @@ Conferir no console antes de enviar. Valem até a 1.0.1. O que muda na 1.1 está
 - **Materiais da loja:** ícone, imagem de destaque e capturas rotulados como criados ou editados com IA.
 - **Governo, finanças, saúde, notícias:** não.
 
-## Muda na 1.1 (rascunho, nada enviado)
+## Muda na 1.1
 
-Trocar no console **antes** de publicar a 1.1:
+Enviado junto com a 1.1.1 para o teste fechado:
 
-- **Política de privacidade:** publicar `store/site/privacy.html` (com a data) e `store/site/friend.html` no ramo `gh-pages`.
-- **Segurança de dados:** o ranking de amigos é opcional, vem desligado e usa o Google Play Games. Declarar o que o guia do Google para esse SDK pedir (ID do usuário e pontuação), como opcional, para funcionamento do app.
-- **Classificação (IARC):** responder de novo a parte de interação: jogadores veem nome e recorde de amigos; sem chat e sem texto livre.
+- **Política de privacidade:** `privacy.html` e `friend.html` publicadas no ramo `gh-pages` em 31/12/2026.
+- **Segurança de dados (enviada para revisão em 31/12/2026):** coleta sim, compartilhamento não, conexão segura. Sem criação de conta no app; login externo opcional pelo Google Play Games. Tudo opcional e não efêmero:
+  - Nome, IDs de usuários, Contatos (amigos do Play Games) e Outras ações (pontuação): funcionalidade do app.
+  - Interações no app e Diagnóstico: análise.
+- **Classificação (IARC, enviada para revisão em 31/12/2026):** mesmas respostas de antes. Interação ou troca de conteúdo entre usuários: não, porque o ranking só mostra nome e recorde, sem chat nem conteúdo criado por jogadores ([ajuda do Google](https://support.google.com/googleplay/android-developer/answer/536)). Continua Livre no Brasil e nos EUA.
 - **Público-alvo:** continua 6+. Login opcional e pergunta para adultos antes de ligar, convidar ou aceitar convite.
-- **Play Games:** projeto 535988151449, placar "Endless". Definir a pontuação máxima e publicar o projeto só depois do teste interno.
+- **Play Games:** projeto 535988151449, placar "Endless". Definir a pontuação máxima e publicar o projeto só depois de testar no celular.
