@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.util.Log;
@@ -73,6 +74,7 @@ final class Social {
 
     void resume() {
         visible = true;
+        activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);     // volta do perfil (ver show)
         if (asking) { asking = false; if (on()) connect(true); }
         else if (on() && SystemClock.elapsedRealtime() - last > 60000) connect(false);
     }
@@ -258,8 +260,16 @@ final class Social {
         task.addOnCompleteListener(t -> {
             if (!visible || !on()) return;
             try {
-                if (t.isSuccessful()) { activity.startActivityForResult(t.getResult(), request); return; }
-            } catch (RuntimeException e) { Log.w(TAG, "play games", e); }
+                if (t.isSuccessful()) {
+                    // O perfil do Google ocupa so a metade de baixo; em pe cabe mais. Ele segue a posicao do jogo.
+                    if (request == COMPARE) activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    activity.startActivityForResult(t.getResult(), request);
+                    return;
+                }
+            } catch (RuntimeException e) {
+                Log.w(TAG, "play games", e);
+                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            }
             Toast.makeText(activity, game.portuguese() ? R.string.play_games_error_pt : R.string.play_games_error, Toast.LENGTH_LONG).show();
         });
     }
