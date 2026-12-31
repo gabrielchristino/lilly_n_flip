@@ -1508,8 +1508,11 @@ static void draw_menu(void) {
     frame(40, 114, 148, 134, pulse, 245);
     text(46, 121, "<", 0); text(136, 121, ">", 0);
     { const char *m = mode == MODE_STAGES ? "STAGES" : "ENDLESS"; text(94 - text_width(m) / 2, 121, m, 0); }
-    if (save.unlocked) text(4, 138, "B:HAT", pulse);
     fill(0, 148, SCREEN_W, SCREEN_H, 0);
+#ifdef PORT
+    if (port_menu_bar(pulse)) return;                /* toque: HAT vai junto na faixa de baixo */
+#endif
+    if (save.unlocked) text(4, 138, "B:HAT", pulse);
     text(4, 151, "L:SOUND", sfx_paused ? 2 : pulse); text(62, 151, "R:MUSIC", music_paused ? 2 : pulse);
     text(124, 151, "SELECT:CHALLENGES", pulse);
 }

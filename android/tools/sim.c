@@ -33,7 +33,8 @@ int main(int argc, char **argv) {
             fly.x = frog_x + I(22 + dx); fly.y = frog_y + I(dy - 11); int before = score; use_tongue(up);
             printf("toque=%d cima=%d dx=%d dy=%d pegou=%d\n", t, up, dx, dy, score > before); port_touch(1); continue; }
         if (!strcmp(cmd, "tut")) { tut_step = 4; tut_timer = tut_flag = tut_caught = 0; port_touch(strstr(line, "toque") != 0); continue; }
-        if (!strcmp(cmd, "tap")) { int x, y; sscanf(line, "%*s %d %d", &x, &y); int r = port_tap(x, y); printf("tap %d,%d=%d ui=%d frog=%d mode=%d\n", x, y, r, port_ui(), frog_color, mode); continue; }
+        if (!strcmp(cmd, "tap")) { int x, y; sscanf(line, "%*s %d %d", &x, &y); int r = port_tap(x, y); printf("tap %d,%d=%d ui=%d frog=%d mode=%d hat=%d sfx=%d music=%d state=%d\n", x, y, r, port_ui(), frog_color, mode, save.hat, !sfx_paused, !music_paused, pending_state); continue; }
+        if (!strcmp(cmd, "hats")) { save.unlocked = 0x7E; continue; }
         if (!strcmp(cmd, "highscore")) { state = NEW_HIGH_SCORE; score = 700; new_position = 2; initial_index = 0; over_unlock = 0; continue; }
         if (!strcmp(cmd, "icon")) {
             static const s8 ex[8] = { 0, 28, 40, 28, 0, -28, -40, -28 }, ey[8] = { -12, -9, 0, 9, 12, 9, 0, -9 };

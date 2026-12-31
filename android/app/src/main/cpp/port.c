@@ -12,6 +12,7 @@ static u8 view[3][SCREEN_H * PORT_MAX_W];    /* tela, fundo do menu, fundo da pa
 static int margin;                           /* colunas a mais de cada lado */
 #define EDGE (margin * 4 / 3)
 static void port_scenery(int stars);
+static int port_menu_bar(int pulse);
 static int port_keys;
 #define PAL port_pal
 #define SRAM port_sram
@@ -245,6 +246,36 @@ int port_back(void) {
 }
 
 void port_touch(int on) { touch_mode = on; }
+
+/* Faixa de baixo do menu por toque. x[i] = inicio de cada item; HAT so aparece com algum chapeu liberado. */
+static const char *const bar_text[4] = { "SOUND", "MUSIC", "HAT", "CHALLENGES" };
+static const int bar_key[4] = { KEY_L, KEY_R, KEY_B, KEY_SELECT };
+static void bar_layout(int *x) {
+    int total = 0, n = 0, at = 6;
+    for (int i = 0; i < 4; i++) if (i != 2 || save.unlocked) { total += text_width(bar_text[i]); n++; }
+    int gap = (SCREEN_W - 12 - total) / (n - 1);
+    for (int i = 0; i < 4; i++) {
+        x[i] = at;
+        if (i != 2 || save.unlocked) at += text_width(bar_text[i]) + gap;
+    }
+}
+static int port_menu_bar(int pulse) {
+    int x[4];
+    if (!touch_mode) return 0;
+    bar_layout(x);
+    for (int i = 0; i < 4; i++) if (i != 2 || save.unlocked)
+        text(x[i], 151, bar_text[i], (i == 0 && sfx_paused) || (i == 1 && music_paused) ? 2 : pulse);
+    return 1;
+}
+static int bar_tap(int px) {                 /* o item mais perto do dedo */
+    int x[4], best = 0, near = 999;
+    bar_layout(x);
+    for (int i = 0; i < 4; i++) if (i != 2 || save.unlocked) {
+        int end = x[i] + text_width(bar_text[i]), d = px < x[i] ? x[i] - px : px > end ? px - end : 0;
+        if (d < near) { near = d; best = bar_key[i]; }
+    }
+    return best;
+}
 int port_ui(void) {
     if (state == MENU) return UI_MENU;
     if (state == ABOUT && fade_state != 1) return UI_ABOUT;
@@ -257,8 +288,7 @@ int port_tap(int x, int y) {
     int k = 0;
     if (fade_state == 1 || !inside(x, y, 0, 0, SCREEN_W, SCREEN_H)) return 0;
     if (state == MENU) {
-        if (y >= 142) k = x < 50 ? KEY_L : x < 112 ? KEY_R : KEY_SELECT;
-        else if (save.unlocked && inside(x, y, 0, 128, 38, 142)) k = KEY_B;
+        if (y >= 142) k = bar_tap(x);
         else if (inside(x, y, 38, 110, 150, 142)) k = KEY_RIGHT;                /* modo */
         else if (inside(x, y, 0, 44, 150, 110)) k = KEY_UP;                     /* sapo */
     } else if (state == CHALLENGES) k = y < 136 ? KEY_A : x < SCREEN_W / 2 ? KEY_START : KEY_SELECT;
