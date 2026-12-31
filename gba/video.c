@@ -90,24 +90,44 @@ IWRAM void polygon(const int *vx, const int *vy, int n, int c) {
 
 #endif
 
-/* Glifos que a fonte original nao tem: / > - . */
-static const unsigned char font_more[4][7] = {
+/* Glifos que a fonte original nao tem: / > - . , */
+static const unsigned char font_more[5][7] = {
     { 0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10 },
     { 0x10, 0x08, 0x04, 0x02, 0x04, 0x08, 0x10 },
     { 0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00 },
-    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C } };
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C },
+    { 0x00, 0x00, 0x00, 0x00, 0x0C, 0x04, 0x08 } };
 static int glyph(char c) {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'A' && c <= 'Z') return 10 + c - 'A';
     if (c >= 'a' && c <= 'z') return 10 + c - 'a';
-    static const char extra[] = "&+:'!*|</>-.";
+    static const char extra[] = "&+:'!*|</>-.,";
     for (int i = 0; extra[i]; i++) if (extra[i] == c) return 36 + i;
     return -1;
 }
+#ifdef PORT                   /* letras com acento em Latin-1: a letra comum + duas linhas de sinal */
+static int accent(char *c) {
+    static const char from[] = "\xC0\xC1\xC2\xC3\xC7\xC9\xCA\xCD\xD3\xD4\xD5\xDA", to[] = "AAAACEEIOOOU", kind[] = "GACTDACAACTA";
+    for (int i = 0; from[i]; i++) if (from[i] == *c) { *c = to[i]; return kind[i]; }
+    return 0;
+}
+static void draw_accent(int x, int y, int kind, int c) {
+    int a = kind == 'G' ? 0x08 : kind == 'A' ? 0x02 : kind == 'C' ? 0x04 : kind == 'T' ? 0x0D : 0x04;
+    int b = kind == 'C' ? 0x0A : kind == 'T' ? 0x16 : kind == 'D' ? 0x08 : 0x04;
+    y += kind == 'D' ? 7 : -2;
+    for (int i = 0; i < 5; i++) { if (a >> i & 1) pixel(x + 4 - i, y, c); if (b >> i & 1) pixel(x + 4 - i, y + 1, c); }
+}
+#endif
 int text_width(const char *s) { int n = 0; while (s[n]) n++; return n * 6 - 1; }
 IWRAM void text(int x, int y, const char *s, int c) {
     for (; *s; s++, x += 6) {
+#ifdef PORT
+        char letter = *s;
+        int mark = accent(&letter), g = glyph(letter);
+        if (mark) draw_accent(x, y, mark, c);
+#else
         int g = glyph(*s);
+#endif
         if (g < 0) continue;
         const unsigned char *rows = g < 44 ? font_5x7[g] : font_more[g - 44];
         for (int r = 0; r < 7; r++)

@@ -38,6 +38,17 @@ até preencher a tela.
 Também funciona com controle Bluetooth/USB ou teclado (setas, Z/espaço = A, X = B, Enter = START,
 Tab = SELECT, Q = L, W = R). O botão voltar pausa; de novo, vai para o menu.
 
+## Idioma
+
+Português se o celular estiver em português, senão inglês. O botão PT/EN no menu troca e a escolha fica no save.
+As frases estão em `lang.c`: o jogo em `gba/` continua em inglês e a troca é feita na hora de desenhar.
+
+## Ranking de amigos
+
+Usa o Google Play Games, só no modo Endless, e vem desligado: `Social.java` só inicia o SDK depois que um
+adulto liga a opção (`friends.c` tem as telas e a pergunta). O login só funciona no app instalado pela Play Store,
+porque a credencial é da assinatura dela. O convite abre `store/site/friend.html`, que chama `lillyflip://friend?p=...`.
+
 ## Testar no PC
 
 `tools/sim.c` roda o jogo sem Android, com roteiro ou teclas ao acaso, e grava telas e som:

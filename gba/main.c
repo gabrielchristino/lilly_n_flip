@@ -176,8 +176,8 @@ static int multiplier(void) { int m = 1 + combo / 3; return m > 5 ? 5 : m; }
 
 /* --- desafios --- */
 static const char *const hat_name[HAT_COUNT] = { "NONE", "CROWN", "TOP HAT", "FLOWER", "CAP", "HEADBAND", "WIZARD" };
-static const char *const challenge_text[HAT_COUNT] = { "", "CATCH 3 GOLDEN FLIES", "BEAT A BOSS UNHURT",
-    "STAGE 4 WITH NO POWER-UPS", "REACH COMBO X5", "5 NEAR MISSES IN A RUN", "REACH STAGE 6" };
+static const char *const challenge_text[HAT_COUNT] = { "", "CATCH 3 GOLDEN FLIES IN ONE GAME", "BEAT A BOSS WITHOUT GETTING HIT",
+    "REACH STAGE 4 WITHOUT POWER-UPS", "REACH COMBO X5", "5 NEAR MISSES IN ONE GAME", "REACH STAGE 6" };
 static void unlock(int hat) {
     if (save.unlocked & (1 << hat)) return;
     save.unlocked |= 1 << hat; save_all();
@@ -417,8 +417,8 @@ static void begin_endless(void) {
     apply_look(LOOK_DAY);
 }
 static void start_boss(void) {
-    static const char *const intro[4] = { "BOSS: HIT THE CROC WITH TONGUE", "BOSS: TONGUE HERON WHEN STUCK",
-                                          "BOSS: TONGUE THE TURTLE HEAD", "BOSS: HIT RIVAL WHILE IT EATS" };
+    static const char *const intro[4] = { "BOSS: USE YOUR TONGUE ON THE CROC", "BOSS: HIT THE HERON WHEN IT IS STUCK",
+                                          "BOSS: HIT THE TURTLE'S HEAD", "BOSS: HIT IT WHEN ITS TONGUE IS OUT" };
     static const u8 types[5] = { BOSS_CROC, BOSS_HERON, BOSS_TURTLE, BOSS_CROC, BOSS_RIVAL };
     phase = PH_BOSS; boss_type = types[(stage - 1) % 5]; boss_flash = 0; boss_hurt = 0;
     boss_hp = 2 + (stage > 6 ? 6 : stage) / 2;
@@ -613,7 +613,7 @@ search:
             log_knock[best_log] = 1;
             log_vx[best_log] = (TRUNC(lg->x) - 18 < mx ? -1 : 1) * F(4.5); log_vy[best_log] = F(-3);
             add_score(5); popup(5, bx - 5, by - 6, 251); play_sfx(SFX_HIT); shake = 4;
-            if (!seen_knock) { seen_knock = 1; show_hint("NICE! LOG KNOCKED AWAY", 1600); }
+            if (!seen_knock) { seen_knock = 1; show_hint("NICE! YOU KNOCKED THE LOG AWAY", 1600); }
         } else {
             add_score(2); popup(2, bx - 5, by - 6, 245); new_log(best_log, I(-50));
         }
@@ -1007,7 +1007,7 @@ static void update_game(void) {
         int from_left = rnd(2);
         dragon_x = from_left ? I(-20 - EDGE) : I(340 + EDGE); dragon_vx = from_left ? F(3.8) : F(-3.8);
         dragon_y = I(15 + rnd(30));
-        if (!seen_dragonfly) { seen_dragonfly = 1; show_hint("DRAGONFLY THIRTY SLOW MO", 2800); }
+        if (!seen_dragonfly) { seen_dragonfly = 1; show_hint("DRAGONFLY: 30 POINTS + SLOW MOTION", 2800); }
     }
     if (dragonfly_on) {
         dragon_time += F(.25); dragon_x += dragon_vx; dragon_y += mul(fsin(dragon_time), F(2.5));
@@ -1019,7 +1019,7 @@ static void update_game(void) {
     if (!bubble.on && active && --next_bubble <= 0) {
         bubble.on = 1; bubble.type = rnd(PW_COUNT); bubble.x = I(70 + rnd(180)); bubble.y = I(-10); bubble.t = 0;
         next_bubble = MS(14000) + rnd(MS(10000));
-        if (!seen_power) { seen_power = 1; show_hint("GRAB THE BUBBLE WITH TONGUE", 2400); }
+        if (!seen_power) { seen_power = 1; show_hint("GRAB THE BUBBLE WITH YOUR TONGUE", 2400); }
     }
     if (tut_step) update_tutorial(mul(tilt, F(.06)));
     if (bubble.on) {
@@ -1029,7 +1029,7 @@ static void update_game(void) {
 
     if (active) {
         update_logs(slope);
-        if (!seen_balance && iabs(tilt) >= I(8)) { seen_balance = 1; show_hint("KEEP LILLYPAD BALANCED", 2200); }
+        if (!seen_balance && iabs(tilt) >= I(8)) { seen_balance = 1; show_hint("KEEP THE LILY PAD BALANCED", 2200); }
     }
 
     /* quase virando: bipe e tremida antes de virar de vez */
@@ -1310,8 +1310,8 @@ static void frog_gaze(int *gx, int *gy) {
 static void draw_tutorial(void) {
     static const char *const top[8] = { "", "PRESS RIGHT TO JUMP", "YOUR WEIGHT TILTS THE PAD!", "NOW JUMP LEFT TO BALANCE",
         "PRESS A TO CATCH THE FLY", "HOLD UP + A TO AIM UP", "A LOG IS FALLING!", "WELL DONE! YOU'RE READY" };
-    static const char *const sub[8] = { "", "SELECT: SKIP TUTORIAL", "WATCH THE BAR ON TOP", "DON'T LET THE PAD FLIP",
-        "FLIES GIVE POINTS + HEARTS", "THE TONGUE HAS LIMITED REACH", "ITS SHADOW SHOWS WHERE. MOVE!", "" };
+    static const char *const sub[8] = { "", "SELECT: SKIP TUTORIAL", "WATCH THE BAR AT THE TOP", "DON'T LET THE PAD FLIP",
+        "FLIES GIVE POINTS AND HEARTS", "YOUR TONGUE CANNOT REACH FAR AWAY", "THE SHADOW SHOWS WHERE IT LANDS", "" };
     const char *b = sub[tut_step];
     char goal_text[32];
     if (tut_step == 6 && (tut_hit || tut_flag)) b = "OUCH! JUMP AWAY FROM THE SHADOW";
@@ -1497,7 +1497,7 @@ static void draw_menu(void) {
     line(15, 64, 19, 60, pulse); line(19, 60, 23, 64, pulse);
     line(15, 84, 19, 88, pulse); line(19, 88, 23, 84, pulse);
     if (frog_color) text(5, 71, "LILLY", 225); else text(8, 71, "FLIP", 230);
-    text(2, 96, frog_color ? "REACH+" : "JUMP+", 245);
+    text(2, 96, frog_color ? "TONGUE+" : "JUMP+", 245);
 
     /* folha e sapo; bob em 1/4 de unidade */
     draw_pad(125, 118 + (bob >> 2), ex, ey, 0, 5, 0);
@@ -1565,8 +1565,8 @@ static void draw_challenges(void) {
 static void draw_about(void) {
     static const char *const lines[] = {
         "CREATED BY GABRIEL CHRISTINO", "AN INDEPENDENT MAKER DRIVEN BY", "CURIOSITY AND SMALL EXPERIMENTS",
-        "FROM ARDUINO AND C TO WEB PAGES", "ALWAYS LEARNING BUILDING AND", "DISCOVERING SOMETHING NEW",
-        "SPECIAL THANKS TO MY FAMILY", "FOR YOUR SUPPORT YOUR IDEAS AND", "FOR BEING PART OF MY LIFE" };
+        "FROM ARDUINO AND C TO WEB PAGES,", "ALWAYS LEARNING, BUILDING", "AND DISCOVERING SOMETHING NEW",
+        "SPECIAL THANKS TO MY FAMILY", "FOR YOUR SUPPORT, YOUR IDEAS", "AND FOR BEING PART OF MY LIFE" };
     dma_copy(draw_page, background, SCREEN_W * SCREEN_H / 4);
     frame(14, 4, 226, 155, 252, 240);
     text_center(11, "ABOUT & THANKS", 245);

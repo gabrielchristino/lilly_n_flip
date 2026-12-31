@@ -1,0 +1,224 @@
+package com.paoebyte.lillyflip;
+
+import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentSender;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.util.Log;
+import android.widget.Toast;
+import com.google.android.gms.common.api.ResolvableApiException;
+import com.google.android.gms.games.LeaderboardsClient;
+import com.google.android.gms.games.PlayGames;
+import com.google.android.gms.games.PlayGamesSdk;
+import com.google.android.gms.games.Player;
+import com.google.android.gms.games.leaderboard.LeaderboardScore;
+import com.google.android.gms.games.leaderboard.LeaderboardVariant;
+import com.google.android.gms.tasks.Task;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Ranking de amigos do modo Endless pelo Google Play Games. Vem desligado: o SDK so e iniciado depois
+ * que um adulto liga a opcao (as telas e a pergunta ficam em friends.c). Tudo na thread da interface.
+ */
+final class Social {
+    private static final String TAG = "LillyFlip", LINK = "https://gabrielchristino.github.io/lilly_n_flip/friend.html#p=";
+    private static final String ON = "on", BELOW = "below", WHEN = "when";
+    private static final int CONSENT = 71, SCREEN = 72, COMPARE = 73, MAX = 25;
+    private static final long MONTH = 30L * 24 * 3600 * 1000;       // limite do Google para guardar dados de amigos
+    private static boolean started;                                 // o SDK e unico no processo
+
+    private final Activity activity;
+    private final GameView game;
+    private final SharedPreferences prefs;
+    private PendingIntent consent;
+    private String inviter;                     // quem mandou o link que abriu o jogo
+    private boolean adding;                     // o adulto aceitou, falta entrar na conta
+    private boolean visible;
+    private int round;                          // descarta respostas de pedidos antigos
+    private long last = -600000;
+
+    Social(Activity activity, GameView game) {
+        this.activity = activity;
+        this.game = game;
+        prefs = activity.getSharedPreferences("friends", Context.MODE_PRIVATE);
+    }
+
+    private boolean on() { return prefs.getBoolean(ON, false); }
+    private String board() { return activity.getString(R.string.leaderboard_endless); }
+    private LeaderboardsClient boards() { return PlayGames.getLeaderboardsClient(activity); }
+
+    void resume() {
+        visible = true;
+        if (on() && SystemClock.elapsedRealtime() - last > 60000) connect(false);
+    }
+
+    void pause() { visible = false; }
+
+    /** Link de amigo: lillyflip://friend?p=ID. So guarda o codigo; o jogo pergunta antes de qualquer coisa. */
+    void open(Intent intent) {
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"lillyflip".equals(u.getScheme()) || !"friend".equals(u.getHost()) || !u.isHierarchical()) return;
+        String id = u.getQueryParameter("p");
+        if (id == null || !id.matches("[A-Za-z0-9_-]{4,64}")) return;
+        inviter = id;
+        game.invited();
+    }
+
+    /** Pedidos do jogo (Core.EV_*). */
+    void handle(int events) {
+        if ((events & Core.EV_OFF) != 0) { turnOff(); return; }
+        if ((events & Core.EV_ADD) != 0) adding = inviter != null;
+        if ((events & (Core.EV_ON | Core.EV_ADD)) != 0) {
+            prefs.edit().putBoolean(ON, true).apply();
+            connect(true);
+            return;
+        }
+        if (!on()) return;
+        if ((events & Core.EV_SIGN_IN) != 0) connect(true);
+        else if ((events & Core.EV_CONSENT) != 0) askConsent();
+        else if ((events & Core.EV_INVITE) != 0) invite();
+        else if ((events & Core.EV_RANKING) != 0)
+            show(boards().getLeaderboardIntent(board(), LeaderboardVariant.TIME_SPAN_ALL_TIME, LeaderboardVariant.COLLECTION_FRIENDS), SCREEN);
+        else if ((events & (Core.EV_REFRESH | Core.EV_BEST)) != 0) connect(false);
+    }
+
+    void result(int request) {
+        if (request == CONSENT || request == COMPARE) { consent = null; if (on()) connect(false); }
+    }
+
+    private void turnOff() {
+        round++;
+        adding = false; inviter = null; consent = null;
+        prefs.edit().clear().apply();
+        game.friends(Core.FRIENDS_OFF);
+    }
+
+    private void connect(boolean ask) {
+        int id = ++round;
+        last = SystemClock.elapsedRealtime();
+        if (ask) game.friends(Core.FRIENDS_BUSY);
+        try {
+            if (!started) { PlayGamesSdk.initialize(activity.getApplicationContext()); started = true; }
+            PlayGames.getGamesSignInClient(activity).isAuthenticated().addOnCompleteListener(t -> {
+                if (stale(id)) return;
+                if (t.isSuccessful() && t.getResult().isAuthenticated()) signedIn(id);
+                else if (ask) PlayGames.getGamesSignInClient(activity).signIn().addOnCompleteListener(s -> {
+                    if (stale(id)) return;
+                    if (s.isSuccessful() && s.getResult().isAuthenticated()) signedIn(id);
+                    else game.friends(Core.FRIENDS_SIGNED_OUT);
+                });
+                else game.friends(Core.FRIENDS_SIGNED_OUT);
+            });
+        } catch (RuntimeException e) { fail(e); }
+    }
+
+    private boolean stale(int id) { return id != round || !on() || activity.isDestroyed(); }
+
+    private void signedIn(int id) {
+        if (adding && inviter != null) {
+            String friend = inviter;
+            adding = false; inviter = null;
+            show(PlayGames.getPlayersClient(activity).getCompareProfileIntent(friend), COMPARE);
+        }
+        int best = game.best();
+        if (best <= 0) { me(id); return; }
+        boards().submitScoreImmediate(board(), best).addOnCompleteListener(t -> {
+            if (!t.isSuccessful()) boards().submitScore(board(), best);     // sem rede: o SDK manda depois
+            if (!stale(id)) me(id);
+        });
+    }
+
+    private void me(int id) {
+        PlayGames.getPlayersClient(activity).getCurrentPlayerId().addOnCompleteListener(t -> {
+            if (stale(id)) return;
+            if (t.isSuccessful()) load(id, t.getResult()); else fail(t.getException());
+        });
+    }
+
+    private void load(int id, String me) {
+        boards().loadTopScores(board(), LeaderboardVariant.TIME_SPAN_ALL_TIME, LeaderboardVariant.COLLECTION_FRIENDS, MAX, true)
+                .addOnCompleteListener(t -> {
+            LeaderboardsClient.LeaderboardScores data = t.isSuccessful() ? t.getResult().get() : null;
+            try {
+                if (stale(id)) return;
+                if (t.getException() instanceof ResolvableApiException) {
+                    consent = ((ResolvableApiException) t.getException()).getResolution();
+                    game.friends(Core.FRIENDS_CONSENT);
+                } else if (data == null) fail(t.getException());
+                else publish(data, me);
+            } finally { if (data != null) data.release(); }
+        });
+    }
+
+    private void publish(LeaderboardsClient.LeaderboardScores data, String me) {
+        List<String> names = new ArrayList<>();
+        List<Integer> scores = new ArrayList<>();
+        Set<String> below = new HashSet<>(), before = new HashSet<>();
+        if (Math.abs(System.currentTimeMillis() - prefs.getLong(WHEN, 0)) < MONTH) before.addAll(prefs.getStringSet(BELOW, before));
+        int best = game.best(), top = 0;
+        String passed = "";
+        for (LeaderboardScore s : data.getScores()) {
+            Player p = s.getScoreHolder();
+            if (p == null || me.equals(p.getPlayerId())) continue;
+            int score = (int) Math.max(0, Math.min(s.getRawScore(), 99999));
+            String name = plain(s.getScoreHolderDisplayName());
+            names.add(name); scores.add(score);
+            if (score <= best) below.add(p.getPlayerId());
+            else if (before.contains(p.getPlayerId()) && score > top) { top = score; passed = name; }
+        }
+        prefs.edit().putStringSet(BELOW, below).putLong(WHEN, System.currentTimeMillis()).apply();
+        int[] values = new int[scores.size()];
+        for (int i = 0; i < values.length; i++) values[i] = scores.get(i);
+        game.friends(Core.FRIENDS_READY, names.toArray(new String[0]), values, passed);
+    }
+
+    /** A fonte do jogo so tem maiusculas sem acento, numeros e alguns sinais. */
+    static String plain(String s) {
+        if (s == null) return "FRIEND";
+        s = Normalizer.normalize(s, Normalizer.Form.NFD).toUpperCase(Locale.ROOT).replace('_', ' ')
+                .replaceAll("[^A-Z0-9 &+:'!*|</>.-]", "").trim().replaceAll(" +", " ");
+        if (s.length() > 14) s = s.substring(0, 14).trim();
+        return s.isEmpty() ? "FRIEND" : s;
+    }
+
+    private void askConsent() {
+        if (consent == null) { connect(false); return; }
+        try {
+            activity.startIntentSenderForResult(consent.getIntentSender(), CONSENT, null, 0, 0, 0);
+        } catch (IntentSender.SendIntentException e) { fail(e); }
+    }
+
+    private void invite() {
+        PlayGames.getPlayersClient(activity).getCurrentPlayerId().addOnCompleteListener(t -> {
+            if (!visible || !on()) return;
+            if (!t.isSuccessful()) { fail(t.getException()); return; }
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, activity.getString(game.portuguese() ? R.string.invite_pt : R.string.invite, LINK + Uri.encode(t.getResult())));
+            activity.startActivity(Intent.createChooser(send, null));
+        });
+    }
+
+    private void show(Task<Intent> task, int request) {
+        task.addOnCompleteListener(t -> {
+            if (!visible || !on()) return;
+            try {
+                if (t.isSuccessful()) { activity.startActivityForResult(t.getResult(), request); return; }
+            } catch (RuntimeException e) { Log.w(TAG, "play games", e); }
+            Toast.makeText(activity, game.portuguese() ? R.string.play_games_error_pt : R.string.play_games_error, Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void fail(Exception e) {
+        Log.w(TAG, "play games", e);
+        game.friends(Core.FRIENDS_ERROR);
+    }
+}

@@ -12,11 +12,11 @@ final class Layout {
 
     static final class Button {
         final int key;
-        final String label;
+        final String label, labelPt;
         final boolean round;
         float x, y, w, h;                           // centro e tamanho
 
-        Button(int key, String label, boolean round) { this.key = key; this.label = label; this.round = round; }
+        Button(int key, String label, String labelPt, boolean round) { this.key = key; this.label = label; this.labelPt = labelPt; this.round = round; }
 
         void set(float x, float y, float w, float h) { this.x = x; this.y = y; this.w = w; this.h = h; }
 
@@ -25,12 +25,12 @@ final class Layout {
         }
     }
 
-    final Button left = new Button(LEFT, "", true), right = new Button(RIGHT, "", true);
-    final Button tongue = new Button(A, "TONGUE", true);
-    final Button pause = new Button(START, "", false), skip = new Button(SELECT, "SKIP", false);
-    final Button play = new Button(START, "PLAY", true);
-    final Button resume = new Button(START, "RESUME", false), quit = new Button(BACK, "MENU", false);
-    final Button home = new Button(BACK, "MENU", false), privacy = new Button(PRIVACY, "PRIVACY POLICY", false);
+    final Button left = new Button(LEFT, "", "", true), right = new Button(RIGHT, "", "", true);
+    final Button tongue = new Button(A, "TONGUE", "LÍNGUA", true);
+    final Button pause = new Button(START, "", "", false), skip = new Button(SELECT, "SKIP", "AVANÇAR", false);
+    final Button play = new Button(START, "PLAY", "JOGAR", true);
+    final Button resume = new Button(START, "RESUME", "CONTINUAR", false), quit = new Button(BACK, "MENU", "MENU", false);
+    final Button home = new Button(BACK, "MENU", "MENU", false), privacy = new Button(PRIVACY, "PRIVACY POLICY", "PRIVACIDADE", false);
     private final Button[][] shown = { {}, { play }, { left, right, tongue, pause },
             { left, right, tongue, pause, skip }, { resume, quit }, { home, privacy } };
     float gameX, gameY, gameW, gameH;               // parte central, onde se joga

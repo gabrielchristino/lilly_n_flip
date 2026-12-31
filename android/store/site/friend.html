@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Lilly &amp; Flip</title>
+<style>body{font:18px/1.6 system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 20px;color:#eafbe4;background:#0b1836;text-align:center}h1{color:#7cc850;line-height:1.2}a.b{display:block;margin:16px 0;padding:16px;border-radius:14px;background:#7cc850;color:#0b1836;font-weight:700;text-decoration:none}a.s{background:none;color:#7cc850;border:2px solid #7cc850}p.n{font-size:15px;opacity:.8}</style>
+</head>
+<body>
+<h1>Lilly &amp; Flip</h1>
+<div id="pt"><p>Alguém quer disputar recordes com você!</p>
+<a class="b s" data-store>1. Instalar o jogo</a><a class="b" data-open>2. Aceitar o convite</a>
+<p class="n">Abra no celular Android. Se o jogo ainda não está instalado, instale e volte aqui. O jogo pede a ajuda de um adulto. Só adicione quem você conhece.</p></div>
+<div id="en" lang="en" hidden><p>Someone wants to compete with you!</p>
+<a class="b s" data-store>1. Install the game</a><a class="b" data-open>2. Accept the invite</a>
+<p class="n">Open this on an Android phone. If the game is not installed yet, install it and come back. The game asks for a grown-up's help. Only add people you know.</p></div>
+<script>
+// O codigo vem depois do # e nunca e enviado ao servidor desta pagina.
+var id = (/^#p=([A-Za-z0-9_-]{4,64})$/.exec(location.hash) || [])[1];
+var store = "https://play.google.com/store/apps/details?id=com.paoebyte.lillyflip";
+if (!/^pt/i.test(navigator.language)) { document.getElementById("pt").hidden = true; document.getElementById("en").hidden = false; document.documentElement.lang = "en"; }
+document.querySelectorAll("[data-store]").forEach(function (a) { a.href = store; });
+document.querySelectorAll("[data-open]").forEach(function (a) {
+  if (id) a.href = "intent://friend?p=" + id + "#Intent;scheme=lillyflip;package=com.paoebyte.lillyflip;S.browser_fallback_url=" + encodeURIComponent(store) + ";end";
+  else a.hidden = true;
+});
+</script>
+</body>
+</html>

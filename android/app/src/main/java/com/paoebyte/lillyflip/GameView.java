@@ -37,7 +37,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
     private final RectF rect = new RectF();
     private volatile int touchKeys, padKeys, ui = Core.UI_MENU;
     private int latched;                        // toque curto: vale pelo menos um quadro (LOCK)
-    private volatile boolean running, hidePad;
+    private volatile boolean running, hidePad, portuguese;
     private boolean surfaceReady, resumed;
     private int insetL, insetT, insetR, insetB;
     private Thread thread;
@@ -46,6 +46,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         super(context);
         synchronized (LOCK) {
             if (!started) { Core.init(new File(context.getFilesDir(), "lilly_flip.sav").getPath()); started = true; }
+            Core.language("pt".equals(context.getResources().getConfiguration().getLocales().get(0).getLanguage()));
         }
         pixels.setFilterBitmap(false);
         label.setTextAlign(Paint.Align.CENTER);
@@ -63,6 +64,17 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         touchKeys = padKeys = 0;
         update();
         synchronized (LOCK) { Core.pause(); }
+    }
+
+    // --- amigos: Social fala com o Play Games, o jogo desenha ---
+    private Social social;
+    void connect(Social s) { social = s; }
+    int best() { synchronized (LOCK) { return Core.best(); } }
+    boolean portuguese() { synchronized (LOCK) { return Core.portuguese(); } }
+    void invited() { synchronized (LOCK) { Core.invited(); } }
+    void friends(int status) { friends(status, new String[0], new int[0], ""); }
+    void friends(int status, String[] names, int[] scores, String passed) {
+        synchronized (LOCK) { Core.friends(status, names, scores, passed); }
     }
 
     boolean back() { synchronized (LOCK) { return Core.back(); } }
@@ -112,10 +124,11 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         while (running) {
             int steps = 0;
             while (System.nanoTime() >= next && steps < 4) {
-                int columns;
+                int columns, events;
                 synchronized (layout) { columns = layout.columns; }
                 if (columns != screen.getWidth()) screen = Bitmap.createBitmap(columns, Core.H, Bitmap.Config.ARGB_8888);
-                synchronized (LOCK) { Core.width(columns); Core.frame(touchKeys | padKeys | latched, rgba, pcm); latched = 0; ui = Core.ui(); }
+                synchronized (LOCK) { Core.width(columns); Core.frame(touchKeys | padKeys | latched, rgba, pcm); latched = 0; ui = Core.ui(); events = Core.event(); portuguese = Core.portuguese(); }
+                if (events != 0) post(() -> { if (social != null) social.handle(events); });
                 steps++;
                 double pace = 1;
                 if (audio != null) {
@@ -198,9 +211,10 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
 
     private void caption(Canvas c, Layout.Button b, float dy, float size) {
         label.setTextSize(size);
-        float w = label.measureText(b.label), max = b.w * .84f;
+        String s = portuguese ? b.labelPt : b.label;
+        float w = label.measureText(s), max = b.w * .84f;
         if (w > max) label.setTextSize(size * max / w);
-        c.drawText(b.label, b.x, b.y + dy - (label.ascent() + label.descent()) / 2, label);
+        c.drawText(s, b.x, b.y + dy - (label.ascent() + label.descent()) / 2, label);
     }
 
     private final Path arrow = new Path();
@@ -246,7 +260,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         return true;
     }
 
-    /** A Play Store exige a politica tambem dentro do app. Abre no navegador: o jogo segue sem acesso a internet. */
+    /** A Play Store exige a politica tambem dentro do app. Abre no navegador. */
     private void openPrivacy() {
         try {
             getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)));

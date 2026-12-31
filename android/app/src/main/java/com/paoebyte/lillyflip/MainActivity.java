@@ -2,6 +2,7 @@ package com.paoebyte.lillyflip;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import android.window.OnBackInvokedDispatcher;
 
 public final class MainActivity extends Activity {
     private GameView game;
+    private Social social;
     private int buttons, axes;
 
     @Override protected void onCreate(Bundle state) {
@@ -28,6 +30,8 @@ public final class MainActivity extends Activity {
         }
         game = new GameView(this);
         setContentView(game);
+        game.connect(social = new Social(this, game));
+        if (state == null) social.open(getIntent());
         game.setOnApplyWindowInsetsListener((v, insets) -> {
             Rect r = new Rect();
             if (Build.VERSION.SDK_INT >= 28) {
@@ -43,8 +47,11 @@ public final class MainActivity extends Activity {
         game.requestFocus();
     }
 
-    @Override protected void onResume() { super.onResume(); game.resume(); }
-    @Override protected void onPause() { buttons = axes = 0; game.suspend(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); game.resume(); social.resume(); }
+    @Override protected void onPause() { buttons = axes = 0; game.suspend(); social.pause(); super.onPause(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); social.open(i); }
+    @SuppressWarnings("deprecation")
+    @Override protected void onActivityResult(int request, int result, Intent data) { super.onActivityResult(request, result, data); social.result(request); }
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) hideBars(); }
 
     private void back() { if (!game.back()) moveTaskToBack(true); }
