@@ -1,4 +1,4 @@
-package io.github.gabrielchristino.lillyflip;
+package com.paoebyte.lillyflip;
 
 import android.annotation.SuppressLint;
 import android.content.Context;

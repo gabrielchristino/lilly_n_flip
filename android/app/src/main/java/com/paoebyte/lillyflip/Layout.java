@@ -1,4 +1,4 @@
-package io.github.gabrielchristino.lillyflip;
+package com.paoebyte.lillyflip;
 
 /**
  * Encaixa o jogo e os botoes em qualquer tela: celular, tablet, dobravel ou janela dividida.

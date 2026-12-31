@@ -10,17 +10,17 @@ val keys = Properties().apply {
 }
 
 android {
-    namespace = "io.github.gabrielchristino.lillyflip"
+    namespace = "com.paoebyte.lillyflip"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion = "36.0.0"
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "io.github.gabrielchristino.lillyflip"
+        applicationId = "com.paoebyte.lillyflip"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.0-teste4"
+        versionCode = 5
+        versionName = "1.0.0-teste5"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "4.2.1" } }

@@ -1,6 +1,6 @@
 #include <jni.h>
 #include "port.h"
-#define FN(r, n) JNIEXPORT r JNICALL Java_io_github_gabrielchristino_lillyflip_Core_##n
+#define FN(r, n) JNIEXPORT r JNICALL Java_com_paoebyte_lillyflip_Core_##n
 
 FN(void, init)(JNIEnv *env, jclass cls, jstring path) {
     (void)cls;
