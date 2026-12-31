@@ -30,7 +30,7 @@ static const char *label(const char *s) {
         { "SELECT: SKIP TUTORIAL", "TAP SKIP TO SKIP TUTORIAL" }, { "L:SOUND", "SOUND" }, { "R:MUSIC", "MUSIC" },
         { "SELECT:CHALLENGES", "CHALLENGES" }, { "B:HAT", "HAT" }, { "PRESS A", "TAP TO CONTINUE" },
         { "A:CHOOSE  B:ERASE", "TAP THE LETTERS" }, { "START:TUTORIAL  SELECT:ABOUT", "TUTORIAL            ABOUT" },
-        { "PRESS ANY BUTTON", "TAP TO GO BACK" } };
+        { "PRESS ANY BUTTON", "" } };
     if (touch_mode) for (unsigned i = 0; i < sizeof swap / sizeof *swap; i++) if (!strcmp(s, swap[i][0])) return swap[i][1];
     return s;
 }
@@ -247,6 +247,7 @@ int port_back(void) {
 void port_touch(int on) { touch_mode = on; }
 int port_ui(void) {
     if (state == MENU) return UI_MENU;
+    if (state == ABOUT && fade_state != 1) return UI_ABOUT;
     if (state != PLAYING) return UI_TAP;
     return paused ? UI_PAUSED : tut_step ? UI_TUTORIAL : UI_PLAY;
 }
@@ -261,7 +262,7 @@ int port_tap(int x, int y) {
         else if (inside(x, y, 38, 110, 150, 142)) k = KEY_RIGHT;                /* modo */
         else if (inside(x, y, 0, 44, 150, 110)) k = KEY_UP;                     /* sapo */
     } else if (state == CHALLENGES) k = y < 136 ? KEY_A : x < SCREEN_W / 2 ? KEY_START : KEY_SELECT;
-    else if (state == ABOUT || state == GAME_OVER) k = KEY_A;
+    else if (state == GAME_OVER) k = KEY_A;        /* ABOUT tem botoes proprios */
     else if (state == NEW_HIGH_SCORE && ticks >= over_unlock && inside(x, y, 24, 57, 220, 133)) {
         cursor_col = (x - 24) / 28; cursor_row = (y - 57) / 19; k = KEY_A;
     }

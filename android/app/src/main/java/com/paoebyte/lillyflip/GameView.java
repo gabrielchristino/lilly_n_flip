@@ -1,7 +1,9 @@
 package com.paoebyte.lillyflip;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -12,15 +14,18 @@ import android.graphics.Typeface;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.net.Uri;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.widget.Toast;
 import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 final class GameView extends SurfaceView implements SurfaceHolder.Callback {
+    private static final String PRIVACY_URL = "https://gabrielchristino.github.io/lilly_n_flip/privacy.html";
     private static boolean started;             // o nucleo em C e unico no processo
     private static final Object LOCK = new Object();
 
@@ -227,6 +232,7 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         else {
             touchKeys = 0;
             if (tapped == Layout.BACK) back();
+            else if (tapped == Layout.PRIVACY) openPrivacy();
             else if (tapped != 0) synchronized (LOCK) { latched |= tapped; }
             else if (down && now != Core.UI_PAUSED) {
                 float x = e.getX(e.getActionIndex()), y = e.getY(e.getActionIndex());
@@ -238,6 +244,15 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
         }
         if (feel) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         return true;
+    }
+
+    /** A Play Store exige a politica tambem dentro do app. Abre no navegador: o jogo segue sem acesso a internet. */
+    private void openPrivacy() {
+        try {
+            getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(getContext(), PRIVACY_URL, Toast.LENGTH_LONG).show();
+        }
     }
 
     /** Controle ou teclado em uso: os botoes da tela somem ate o proximo toque. */

@@ -12,7 +12,7 @@ final class Core {
 
     static native void init(String savePath);
     static native void frame(int keys, ByteBuffer rgba, short[] pcm);
-    static final int UI_TAP = 0, UI_MENU = 1, UI_PLAY = 2, UI_TUTORIAL = 3, UI_PAUSED = 4;
+    static final int UI_TAP = 0, UI_MENU = 1, UI_PLAY = 2, UI_TUTORIAL = 3, UI_PAUSED = 4, UI_ABOUT = 5;
 
     /** Colunas visiveis: 240 do jogo no centro, o resto e lagoa. */
     static native void width(int w);

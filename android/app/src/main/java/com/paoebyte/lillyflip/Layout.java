@@ -6,8 +6,8 @@ package com.paoebyte.lillyflip;
  * Nao olha modelo nem orientacao, so o espaco util e a densidade. Sem classes do Android, para testar no PC.
  */
 final class Layout {
-    static final int A = 1, SELECT = 4, START = 8, RIGHT = 16, LEFT = 32, BACK = 1 << 12;
-    static final int UI_TAP = 0, UI_MENU = 1, UI_PLAY = 2, UI_TUTORIAL = 3, UI_PAUSED = 4;
+    static final int A = 1, SELECT = 4, START = 8, RIGHT = 16, LEFT = 32, BACK = 1 << 12, PRIVACY = 1 << 13;
+    static final int UI_TAP = 0, UI_MENU = 1, UI_PLAY = 2, UI_TUTORIAL = 3, UI_PAUSED = 4, UI_ABOUT = 5;
     private static final float HUD = 19f / 160;     // faixa do placar, embaixo da tela do jogo
 
     static final class Button {
@@ -30,8 +30,9 @@ final class Layout {
     final Button pause = new Button(START, "", false), skip = new Button(SELECT, "SKIP", false);
     final Button play = new Button(START, "PLAY", true);
     final Button resume = new Button(START, "RESUME", false), quit = new Button(BACK, "MENU", false);
+    final Button home = new Button(BACK, "MENU", false), privacy = new Button(PRIVACY, "PRIVACY POLICY", false);
     private final Button[][] shown = { {}, { play }, { left, right, tongue, pause },
-            { left, right, tongue, pause, skip }, { resume, quit } };
+            { left, right, tongue, pause, skip }, { resume, quit }, { home, privacy } };
     float gameX, gameY, gameW, gameH;               // parte central, onde se joga
     float viewX, viewW;                             // tudo o que e desenhado
     int columns = 240;                              // viewW em pixels do jogo
@@ -79,6 +80,9 @@ final class Layout {
         float cx = gameX + gameW / 2, bh = Math.max(48 * dp, gameH * .16f), bw = Math.min(bh * 3.2f, gameW * .42f);
         resume.set(cx - bw * .54f, gameY + gameH * .5f, bw, bh);
         quit.set(cx + bw * .54f, gameY + gameH * .5f, bw, bh);
+        float ay = gameY + gameH * 144.5f / 160, ah = gameH * 16 / 160;      // rodape da moldura do ABOUT
+        home.set(gameX + gameW * 58 / 240, ay, gameW * 72 / 240, ah);
+        privacy.set(gameX + gameW * 158 / 240, ay, gameW * 112 / 240, ah);
     }
 
     private static float fit(float w, float h) {
