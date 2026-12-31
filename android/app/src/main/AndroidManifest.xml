@@ -35,6 +35,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="lillyflip" android:host="friend" />
             </intent-filter>
+            <!-- O link do convite abre o jogo direto (sem o jogo instalado, abre a pagina). O Android confere
+                 https://gabrielchristino.github.io/.well-known/assetlinks.json na instalacao. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="gabrielchristino.github.io" android:path="/lilly_n_flip/friend.html" />
+            </intent-filter>
         </activity>
         <activity android:name=".Relay" android:exported="false" android:theme="@android:style/Theme.NoDisplay" />
     </application>

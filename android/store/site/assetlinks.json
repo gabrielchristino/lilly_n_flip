@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.paoebyte.lillyflip",
+      "sha256_cert_fingerprints": [
+        "A4:41:C0:38:80:B2:85:DA:F6:EE:E1:84:D5:ED:77:45:CA:26:26:A8:9D:A1:B5:39:87:5A:42:8C:CB:D1:DF:39",
+        "71:5B:C8:81:3F:C3:7F:E5:BD:FF:2E:2F:F5:AF:60:2B:77:A4:5B:58:F4:D0:6C:DE:72:5C:E3:BF:D4:52:24:4E",
+        "F4:36:A6:99:44:D3:A8:72:AE:91:70:5B:20:18:D5:C1:CA:EB:0F:45:B4:95:BA:3E:29:6B:ED:63:29:B9:A0:53"
+      ]
+    }
+  }
+]

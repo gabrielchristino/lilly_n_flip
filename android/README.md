@@ -47,7 +47,7 @@ As frases estão em `lang.c`: o jogo em `gba/` continua em inglês e a troca é 
 
 Usa o Google Play Games, com um placar para cada modo (Fases e Endless), e vem desligado: `Social.java` só inicia o SDK depois que um
 adulto liga a opção (`friends.c` tem as telas e a pergunta). O login só funciona no app instalado pela Play Store,
-porque a credencial é da assinatura dela. O convite abre `store/site/friend.html`, que chama `lillyflip://friend?p=...`.
+porque a credencial é da assinatura dela. O link do convite abre o jogo direto (App Links, conferido por `store/site/assetlinks.json`, publicado em `.well-known/` no repositório `gabrielchristino.github.io`); sem o jogo instalado, abre `store/site/friend.html`, que chama `lillyflip://friend?p=...`.
 
 ## Testar no PC
 

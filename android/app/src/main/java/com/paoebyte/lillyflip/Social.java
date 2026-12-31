@@ -74,11 +74,13 @@ final class Social {
 
     void pause() { visible = false; }
 
-    /** Link de amigo: lillyflip://friend?p=ID. So guarda o codigo; o jogo pergunta antes de qualquer coisa. */
+    /** Link de amigo: a pagina do convite (friend.html#p=ID) ou lillyflip://friend?p=ID. So guarda o codigo; o jogo pergunta antes de qualquer coisa. */
     void open(Intent intent) {
         Uri u = intent == null ? null : intent.getData();
-        if (u == null || !"lillyflip".equals(u.getScheme()) || !"friend".equals(u.getHost()) || !u.isHierarchical()) return;
-        String id = u.getQueryParameter("p");
+        if (u == null || !u.isHierarchical()) return;
+        String id = null;
+        if (u.toString().startsWith(LINK)) id = Uri.decode(u.toString().substring(LINK.length()));
+        else if ("lillyflip".equals(u.getScheme()) && "friend".equals(u.getHost())) id = u.getQueryParameter("p");
         if (id == null || !id.matches("[A-Za-z0-9_-]{4,64}")) return;
         inviter = id;
         game.invited();
