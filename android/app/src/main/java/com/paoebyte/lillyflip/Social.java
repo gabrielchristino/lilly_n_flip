@@ -1,6 +1,7 @@
 package com.paoebyte.lillyflip;
 
 import android.app.Activity;
+import android.app.Application;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -52,13 +53,17 @@ final class Social {
     Social(Activity activity, GameView game) {
         this.activity = activity;
         this.game = game;
-        prefs = activity.getSharedPreferences("friends", Context.MODE_PRIVATE);
-        if (on()) start();                      // antes do onStart, para o SDK ver a tela abrir
+        prefs = prefs(activity);
     }
 
-    private void start() {
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("friends", Context.MODE_PRIVATE); }
+
+    /** Ao abrir o jogo (ver App): so liga o SDK se um adulto ja ativou o ranking. */
+    static void start(Application app) { if (prefs(app).getBoolean(ON, false)) init(app); }
+
+    private static void init(Context app) {
         if (started) return;
-        try { PlayGamesSdk.initialize(activity.getApplicationContext()); started = true; }
+        try { PlayGamesSdk.initialize(app); started = true; }
         catch (RuntimeException e) { Log.w(TAG, "play games", e); }
     }
 
@@ -125,7 +130,7 @@ final class Social {
             if (!started) {
                 // O SDK so abre a janela de entrada se tiver visto a tela do jogo abrir ou voltar. Ligado com o
                 // jogo ja aberto, ele nao viu: Relay passa na frente e sai, e resume() continua daqui.
-                start();
+                init(activity.getApplicationContext());
                 if (started) { asking = true; activity.startActivity(new Intent(activity, Relay.class)); }
                 else fail(null);
                 return;
