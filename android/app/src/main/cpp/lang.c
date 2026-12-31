@@ -59,7 +59,7 @@ static const char *const phrases[][2] = {
     { "FRIENDS WILL SEE YOUR PLAY", "OS AMIGOS VÃO VER SEU NOME DO" }, { "GAMES NAME AND BEST SCORES", "PLAY GAMES E SEUS RECORDES" },
     { "ANYONE WITH YOUR LINK SEES", "QUEM TIVER O LINK VAI VER" }, { "YOUR PLAY GAMES NAME", "SEU NOME DO PLAY GAMES" },
     { "SOMEONE SENT YOU A LINK", "ALGUÉM MANDOU UM LINK" }, { "TO BECOME FRIENDS", "PARA VOCÊS SEREM AMIGOS" }, { "ONLY ADD PEOPLE YOU KNOW", "SÓ ADICIONE QUEM VOCÊ CONHECE" },
-    { "GROWN-UPS: # X # :", "ADULTOS: # X # :" }, { "OOPS", "OPA" } };
+    { "ADULT: TYPE THE ANSWER", "ADULTO: DIGITE O RESULTADO" }, { "WRONG! TRY THIS ONE", "ERROU! TENTE ESTA" } };
 
 typedef struct { const char *s; int n; } Part;
 static int match(const char *p, const char *s, Part *part) {

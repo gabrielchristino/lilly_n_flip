@@ -203,18 +203,24 @@ static void draw_friends(void) {
     dma_copy(draw_page, background, SCREEN_W * SCREEN_H / 4);
     frame(12, 4, 228, 156, 252, 240);
     if (screen == SC_GATE) {
-        char s[24] = "GROWN-UPS: ";
+        char s[24];
         const char *title = gate_for == AC_ON ? "TURN ON THE FRIENDS RANKING" : gate_for == AC_INVITE ? "INVITE A FRIEND" : "FRIEND INVITE";
         const char *l1 = gate_for == AC_ON ? "FRIENDS WILL SEE YOUR PLAY" : gate_for == AC_INVITE ? "ANYONE WITH YOUR LINK SEES" : "SOMEONE SENT YOU A LINK";
         const char *l2 = gate_for == AC_ON ? "GAMES NAME AND BEST SCORES" : gate_for == AC_INVITE ? "YOUR PLAY GAMES NAME" : "TO BECOME FRIENDS";
         mid(120, 10, title, 252);
-        mid(120, 25, l1, 245); mid(120, 35, l2, 245);
-        mid(120, 50, "ONLY ADD PEOPLE YOU KNOW", 251);
-        number(s + 11, gate_a, 1); cat(s, " X "); number(s + 15, gate_b, 1); cat(s, " :");
-        text(162 - text_width(s), 70, s, 252);
-        frame(166, 65, 186, 81, 252, 243);
-        if (gate_digit) { number(s, gate_digit, 1); text(170, 70, s, 252); }
-        if (gate_errors) text(194, 70, "OOPS", 239);
+        mid(120, 21, l1, 245); mid(120, 30, l2, 245);
+        mid(120, 40, "ONLY ADD PEOPLE YOU KNOW", 245);
+        /* a conta diz para quem e, o que fazer e quantos numeros faltam */
+        if (gate_errors) mid(120, 54, "WRONG! TRY THIS ONE", (ticks / 16) & 1 ? 239 : 251);
+        else mid(120, 54, "ADULT: TYPE THE ANSWER", 251);
+        number(s, gate_a, 1); cat(s, " X "); number(s + 4, gate_b, 1);
+        text(106 - text_width(s), 71, s, 252);
+        fill(112, 72, 118, 73, 252); fill(112, 75, 118, 76, 252);       /* a fonte nao tem o sinal de igual */
+        for (int i = 0; i < 2; i++) {
+            int on = i == (gate_digit != 0), x = 128 + i * 20;
+            frame(x, 66, x + 17, 82, on && (ticks / 16) & 1 ? 251 : 252, 243);
+        }
+        if (gate_digit) { number(s, gate_digit, 1); mid(137, 71, s, 252); }
     } else {
         if (friend_status == FRIENDS_READY) draw_ranking();
         else text(22, 12, "FRIENDS", 252);
