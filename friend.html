@@ -24,28 +24,32 @@ p{margin:0 0 14px}
 .b:hover{background:#6fe046}.b:focus-visible{background:#ffff4a}
 .s{background:#0a4fb8;color:#eafbe4}.s:hover{background:#1a68da}
 .n{margin:16px 0 0;color:#a9d8a4;font-size:14px;font-weight:400;text-transform:none}
-.n b{color:#ffff4a}
+.n b,[data-who]{color:#ffff4a}[data-who]{overflow-wrap:anywhere}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <img src="invite.png" alt="" width="1040" height="384">
 <main><div class="box"><div class="in">
-<div id="pt"><h1>Convite de amigo</h1><p>Alguém quer competir com você no Lilly &amp; Flip!</p>
-<a class="b" data-open>Aceitar o convite</a><a class="b s" data-store>Ainda não tenho o jogo</a>
+<div id="pt"><h1>Convite de amigo</h1><p><b data-who>Alguém</b> quer competir com você no Lilly &amp; Flip!</p>
+<a class="b" data-open>Aceitar o convite</a><p data-old hidden>Este convite não vale mais. Peça um novo ao seu amigo.</p><a class="b s" data-store>Ainda não tenho o jogo</a>
 <p class="n">Abra no celular Android. Se for instalar agora, volte aqui depois e toque em Aceitar. Na primeira vez, o jogo pede a ajuda de um adulto. <b>Só aceite quem você conhece.</b></p></div>
-<div id="en" lang="en" hidden><h1>Friend invite</h1><p>Someone wants to compete with you in Lilly &amp; Flip!</p>
-<a class="b" data-open>Accept the invite</a><a class="b s" data-store>I don't have the game yet</a>
+<div id="en" lang="en" hidden><h1>Friend invite</h1><p><b data-who>Someone</b> wants to compete with you in Lilly &amp; Flip!</p>
+<a class="b" data-open>Accept the invite</a><p data-old hidden>This invite no longer works. Ask your friend for a new one.</p><a class="b s" data-store>I don't have the game yet</a>
 <p class="n">Open this on an Android phone. If you install it now, come back here and tap Accept. The first time, the game asks for a grown-up's help. <b>Only accept people you know.</b></p></div>
 </div></div></main>
 <script>
-// O codigo vem depois do # e nunca e enviado ao servidor desta pagina.
-var id = (/^#p=([A-Za-z0-9_-]{4,64})$/.exec(location.hash) || [])[1];
+// O convite (codigo.versao.validade.assinatura) e o nome vem depois do # e nunca sao enviados ao servidor desta pagina.
+var id = (/^#i=([0-9a-z]+\.[0-9a-z]+\.[0-9a-z]{1,8}\.[A-Za-z0-9_-]{43})(&|$)/.exec(location.hash) || [])[1], who = "";
+try { who = decodeURIComponent((/&n=([^&]{1,300})$/.exec(location.hash) || ["", ""])[1]).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").trim().slice(0, 40); } catch (e) { }
+if (id && parseInt(id.split(".")[2], 36) * 1000 < Date.now()) id = "";
+if (who) document.querySelectorAll("[data-who]").forEach(function (b) { b.textContent = who; });
+document.querySelectorAll("[data-old]").forEach(function (p) { p.hidden = !!id; });
 var store = "https://play.google.com/store/apps/details?id=com.paoebyte.lillyflip";
 if (!/^pt/i.test(navigator.language)) { document.getElementById("pt").hidden = true; document.getElementById("en").hidden = false; document.documentElement.lang = "en"; document.title = "Invite: Lilly & Flip"; }
 document.querySelectorAll("[data-store]").forEach(function (a) { a.href = store; });
 document.querySelectorAll("[data-open]").forEach(function (a) {
-  if (id) a.href = "intent://friend?p=" + id + "#Intent;scheme=lillyflip;package=com.paoebyte.lillyflip;S.browser_fallback_url=" + encodeURIComponent(store) + ";end";
+  if (id) a.href = "intent://friend?i=" + id + "&n=" + encodeURIComponent(who).replace(/'/g, "%27") + "#Intent;scheme=lillyflip;package=com.paoebyte.lillyflip;S.browser_fallback_url=" + encodeURIComponent(store) + ";end";
   else a.hidden = true;
 });
 </script>
