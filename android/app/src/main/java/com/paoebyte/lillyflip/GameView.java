@@ -69,12 +69,12 @@ final class GameView extends SurfaceView implements SurfaceHolder.Callback {
     // --- amigos: Social fala com o Play Games, o jogo desenha ---
     private Social social;
     void connect(Social s) { social = s; }
-    int best() { synchronized (LOCK) { return Core.best(); } }
+    int best(int mode) { synchronized (LOCK) { return Core.best(mode); } }
     boolean portuguese() { synchronized (LOCK) { return Core.portuguese(); } }
     void invited() { synchronized (LOCK) { Core.invited(); } }
-    void friends(int status) { friends(status, new String[0], new int[0], ""); }
-    void friends(int status, String[] names, int[] scores, String passed) {
-        synchronized (LOCK) { Core.friends(status, names, scores, passed); }
+    void friends(int status) { synchronized (LOCK) { Core.status(status); } }
+    void friends(int mode, String[] names, int[] scores, String passed) {
+        synchronized (LOCK) { Core.friends(mode, names, scores, passed); }
     }
 
     boolean back() { synchronized (LOCK) { return Core.back(); } }

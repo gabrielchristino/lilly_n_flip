@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
 import com.google.android.gms.common.api.ResolvableApiException;
+import com.google.android.gms.games.AnnotatedData;
 import com.google.android.gms.games.LeaderboardsClient;
 import com.google.android.gms.games.PlayGames;
 import com.google.android.gms.games.PlayGamesSdk;
@@ -18,6 +19,7 @@ import com.google.android.gms.games.Player;
 import com.google.android.gms.games.leaderboard.LeaderboardScore;
 import com.google.android.gms.games.leaderboard.LeaderboardVariant;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -26,7 +28,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Ranking de amigos do modo Endless pelo Google Play Games. Vem desligado: o SDK so e iniciado depois
+ * Ranking de amigos dos modos Fases e Endless pelo Google Play Games. Vem desligado: o SDK so e iniciado depois
  * que um adulto liga a opcao (as telas e a pergunta ficam em friends.c). Tudo na thread da interface.
  */
 final class Social {
@@ -61,7 +63,7 @@ final class Social {
     }
 
     private boolean on() { return prefs.getBoolean(ON, false); }
-    private String board() { return activity.getString(R.string.leaderboard_endless); }
+    private String board(int mode) { return activity.getString(mode == Core.STAGES ? R.string.leaderboard_stages : R.string.leaderboard_endless); }
     private LeaderboardsClient boards() { return PlayGames.getLeaderboardsClient(activity); }
 
     void resume() {
@@ -95,8 +97,9 @@ final class Social {
         if ((events & Core.EV_SIGN_IN) != 0) connect(true);
         else if ((events & Core.EV_CONSENT) != 0) askConsent();
         else if ((events & Core.EV_INVITE) != 0) invite();
-        else if ((events & Core.EV_RANKING) != 0)
-            show(boards().getLeaderboardIntent(board(), LeaderboardVariant.TIME_SPAN_ALL_TIME, LeaderboardVariant.COLLECTION_FRIENDS), SCREEN);
+        else if ((events & (Core.EV_RANKING | Core.EV_RANKING_STAGES)) != 0)
+            show(boards().getLeaderboardIntent(board((events & Core.EV_RANKING) != 0 ? Core.ENDLESS : Core.STAGES),
+                    LeaderboardVariant.TIME_SPAN_ALL_TIME, LeaderboardVariant.COLLECTION_FRIENDS), SCREEN);
         else if ((events & (Core.EV_REFRESH | Core.EV_BEST)) != 0) connect(false);
     }
 
@@ -149,12 +152,15 @@ final class Social {
             adding = false; inviter = null;
             show(PlayGames.getPlayersClient(activity).getCompareProfileIntent(friend), COMPARE);
         }
-        int best = game.best();
-        if (best <= 0) { me(id); return; }
-        boards().submitScoreImmediate(board(), best).addOnCompleteListener(t -> {
-            if (!t.isSuccessful()) boards().submitScore(board(), best);     // sem rede: o SDK manda depois
-            if (!stale(id)) me(id);
-        });
+        List<Task<?>> sent = new ArrayList<>();
+        for (int mode = 0; mode < 2; mode++) {
+            int best = game.best(mode);
+            String board = board(mode);
+            if (best > 0) sent.add(boards().submitScoreImmediate(board, best).addOnCompleteListener(t -> {
+                if (!t.isSuccessful()) boards().submitScore(board, best);   // sem rede: o SDK manda depois
+            }));
+        }
+        Tasks.whenAllComplete(sent).addOnCompleteListener(t -> { if (!stale(id)) me(id); });
     }
 
     private void me(int id) {
@@ -164,27 +170,40 @@ final class Social {
         });
     }
 
+    private Task<AnnotatedData<LeaderboardsClient.LeaderboardScores>> top(int mode) {
+        return boards().loadTopScores(board(mode), LeaderboardVariant.TIME_SPAN_ALL_TIME, LeaderboardVariant.COLLECTION_FRIENDS, MAX, true);
+    }
+
     private void load(int id, String me) {
-        boards().loadTopScores(board(), LeaderboardVariant.TIME_SPAN_ALL_TIME, LeaderboardVariant.COLLECTION_FRIENDS, MAX, true)
-                .addOnCompleteListener(t -> {
-            LeaderboardsClient.LeaderboardScores data = t.isSuccessful() ? t.getResult().get() : null;
+        List<Task<AnnotatedData<LeaderboardsClient.LeaderboardScores>>> tops = List.of(top(Core.STAGES), top(Core.ENDLESS));
+        Tasks.whenAllComplete(tops).addOnCompleteListener(all -> {
+            LeaderboardsClient.LeaderboardScores[] data = new LeaderboardsClient.LeaderboardScores[2];
+            Exception error = null;
+            boolean missing = false;
+            for (int mode = 0; mode < 2; mode++) {
+                Task<AnnotatedData<LeaderboardsClient.LeaderboardScores>> t = tops.get(mode);
+                if (t.isSuccessful()) data[mode] = t.getResult().get();
+                else if (!(error instanceof ResolvableApiException)) error = t.getException();
+                missing |= data[mode] == null;
+            }
             try {
                 if (stale(id)) return;
-                if (t.getException() instanceof ResolvableApiException) {
-                    consent = ((ResolvableApiException) t.getException()).getResolution();
+                if (error instanceof ResolvableApiException) {
+                    consent = ((ResolvableApiException) error).getResolution();
                     game.friends(Core.FRIENDS_CONSENT);
-                } else if (data == null) fail(t.getException());
-                else publish(data, me);
-            } finally { if (data != null) data.release(); }
+                } else if (missing) fail(error);
+                else for (int mode = 0; mode < 2; mode++) publish(mode, data[mode], me);
+            } finally { for (LeaderboardsClient.LeaderboardScores d : data) if (d != null) d.release(); }
         });
     }
 
-    private void publish(LeaderboardsClient.LeaderboardScores data, String me) {
+    private void publish(int mode, LeaderboardsClient.LeaderboardScores data, String me) {
+        String belowKey = mode == Core.STAGES ? BELOW + "_stages" : BELOW, whenKey = mode == Core.STAGES ? WHEN + "_stages" : WHEN;
         List<String> names = new ArrayList<>();
         List<Integer> scores = new ArrayList<>();
         Set<String> below = new HashSet<>(), before = new HashSet<>();
-        if (Math.abs(System.currentTimeMillis() - prefs.getLong(WHEN, 0)) < MONTH) before.addAll(prefs.getStringSet(BELOW, before));
-        int best = game.best(), top = 0;
+        if (Math.abs(System.currentTimeMillis() - prefs.getLong(whenKey, 0)) < MONTH) before.addAll(prefs.getStringSet(belowKey, before));
+        int best = game.best(mode), top = 0;
         String passed = "";
         for (LeaderboardScore s : data.getScores()) {
             Player p = s.getScoreHolder();
@@ -195,10 +214,10 @@ final class Social {
             if (score <= best) below.add(p.getPlayerId());
             else if (before.contains(p.getPlayerId()) && score > top) { top = score; passed = name; }
         }
-        prefs.edit().putStringSet(BELOW, below).putLong(WHEN, System.currentTimeMillis()).apply();
+        prefs.edit().putStringSet(belowKey, below).putLong(whenKey, System.currentTimeMillis()).apply();
         int[] values = new int[scores.size()];
         for (int i = 0; i < values.length; i++) values[i] = scores.get(i);
-        game.friends(Core.FRIENDS_READY, names.toArray(new String[0]), values, passed);
+        game.friends(mode, names.toArray(new String[0]), values, passed);
     }
 
     /** A fonte do jogo so tem maiusculas sem acento, numeros e alguns sinais. */

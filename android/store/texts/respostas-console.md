@@ -22,4 +22,4 @@ Enviado junto com a 1.1.1 para o teste fechado:
   - Interações no app e Diagnóstico: análise.
 - **Classificação (IARC, enviada para revisão em 31/12/2026):** mesmas respostas de antes. Interação ou troca de conteúdo entre usuários: não, porque o ranking só mostra nome e recorde, sem chat nem conteúdo criado por jogadores ([ajuda do Google](https://support.google.com/googleplay/android-developer/answer/536)). Continua Livre no Brasil e nos EUA.
 - **Público-alvo:** continua 6+. Login opcional e pergunta para adultos antes de ligar, convidar ou aceitar convite.
-- **Play Games:** projeto 535988151449, placar "Endless". Definir a pontuação máxima e publicar o projeto só depois de testar no celular.
+- **Play Games:** projeto 535988151449, placares "Endless" e "Stages" (este desde a 1.2; não muda a segurança de dados). Definir a pontuação máxima e publicar o projeto só depois de testar no celular.

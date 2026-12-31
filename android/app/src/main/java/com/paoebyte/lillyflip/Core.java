@@ -26,10 +26,12 @@ final class Core {
 
     // Ranking de amigos: ver port.h
     static final int FRIENDS_OFF = 0, FRIENDS_BUSY = 1, FRIENDS_SIGNED_OUT = 2, FRIENDS_CONSENT = 3, FRIENDS_READY = 4, FRIENDS_ERROR = 5;
-    static final int EV_ON = 1, EV_OFF = 2, EV_SIGN_IN = 4, EV_CONSENT = 8, EV_INVITE = 16, EV_RANKING = 32, EV_REFRESH = 64, EV_ADD = 128, EV_BEST = 256;
-    static native void friends(int status, String[] names, int[] scores, String passed);
+    static final int EV_ON = 1, EV_OFF = 2, EV_SIGN_IN = 4, EV_CONSENT = 8, EV_INVITE = 16, EV_RANKING = 32, EV_REFRESH = 64, EV_ADD = 128, EV_BEST = 256, EV_RANKING_STAGES = 512;
+    static final int STAGES = 0, ENDLESS = 1;
+    static native void status(int status);
+    static native void friends(int mode, String[] names, int[] scores, String passed);
     static native int event();
-    static native int best();
+    static native int best(int mode);
     static native void invited();
     static native boolean back();
 

@@ -45,7 +45,7 @@ As frases estão em `lang.c`: o jogo em `gba/` continua em inglês e a troca é 
 
 ## Ranking de amigos
 
-Usa o Google Play Games, só no modo Endless, e vem desligado: `Social.java` só inicia o SDK depois que um
+Usa o Google Play Games, com um placar para cada modo (Fases e Endless), e vem desligado: `Social.java` só inicia o SDK depois que um
 adulto liga a opção (`friends.c` tem as telas e a pergunta). O login só funciona no app instalado pela Play Store,
 porque a credencial é da assinatura dela. O convite abre `store/site/friend.html`, que chama `lillyflip://friend?p=...`.
 

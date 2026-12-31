@@ -3,6 +3,7 @@
     <string name="app_name">Lilly &amp; Flip</string>
     <string name="game_services_project_id" translatable="false">535988151449</string>
     <string name="leaderboard_endless" translatable="false">CgkImcmI28wPEAIQAA</string>
+    <string name="leaderboard_stages" translatable="false">CgkImcmI28wPEAIQAw</string>
     <string name="invite">Can you beat my record in Lilly &amp; Flip? %1$s</string>
     <string name="play_games_error">Could not open Google Play Games.</string>
     <string name="invite_pt">Consegue passar o meu recorde no Lilly &amp; Flip? %1$s</string>

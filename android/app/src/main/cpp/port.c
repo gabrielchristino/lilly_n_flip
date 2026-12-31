@@ -204,6 +204,7 @@ void port_init(const char *path) {
     set_look(LOOK_NIGHT);
     draw_page = port_page;
     load_all();
+    load_stages_best();
     forced = save.pad[1] <= 2 ? save.pad[1] : 0;
     build_menu_background();
     note_index = -1; track_length = music_length;
@@ -285,7 +286,7 @@ static int port_menu_bar(int pulse) {
     if (!touch_mode) return 0;
     bar_layout(x);
     for (int i = 0; i < BAR; i++) if (i != BAR_HAT || save.unlocked)
-        text(x[i], 151, bar_text[i], (i == 0 && sfx_paused) || (i == 1 && music_paused) ? 2 : i == BAR_FRIENDS && news[0] ? 251 : pulse);
+        text(x[i], 151, bar_text[i], (i == 0 && sfx_paused) || (i == 1 && music_paused) ? 2 : i == BAR_FRIENDS && news_mode() >= 0 ? 251 : pulse);
     return 1;
 }
 static int bar_tap(int px) {                 /* o item mais perto do dedo */
@@ -310,7 +311,7 @@ int port_tap(int x, int y) {
     if (fade_state == 1 || !inside(x, y, 0, 0, SCREEN_W, SCREEN_H)) return 0;
     if (state == MENU && screen) return friends_tap(x, y);
     if (state == MENU) {
-        if (news[0] && y >= 133 && y < 148) k = KEY_FRIENDS;
+        if (news_mode() >= 0 && y >= 133 && y < 148) k = KEY_FRIENDS;
         else if (y >= 142) k = bar_tap(x);
         else if (inside(x, y, 0, 4, 28, 34)) { if (!fade_state) switch_language(); return 1; }
         else if (inside(x, y, 38, 110, 150, 142)) k = KEY_RIGHT;                /* modo */

@@ -21,7 +21,7 @@ FN(void, language)(JNIEnv *env, jclass cls, jboolean pt) { (void)env; (void)cls;
 FN(jboolean, portuguese)(JNIEnv *env, jclass cls) { (void)env; (void)cls; return port_portuguese(); }
 FN(jint, ui)(JNIEnv *env, jclass cls) { (void)env; (void)cls; return port_ui(); }
 FN(jboolean, tap)(JNIEnv *env, jclass cls, jint x, jint y) { (void)env; (void)cls; return port_tap(x, y); }
-FN(void, friends)(JNIEnv *env, jclass cls, jint status, jobjectArray names, jintArray scores, jstring passed) {
+FN(void, friends)(JNIEnv *env, jclass cls, jint mode, jobjectArray names, jintArray scores, jstring passed) {
     (void)cls;
     const char *text[25], *who = (*env)->GetStringUTFChars(env, passed, 0);
     jstring ref[25];
@@ -33,11 +33,12 @@ FN(void, friends)(JNIEnv *env, jclass cls, jint status, jobjectArray names, jint
         ref[total] = (*env)->GetObjectArrayElement(env, names, total);
         text[total] = (*env)->GetStringUTFChars(env, ref[total], 0);
     }
-    port_friends(status, n, text, (const int *)value, who);
+    port_friends(mode != 0, n, text, (const int *)value, who);
     while (total--) { if (text[total]) (*env)->ReleaseStringUTFChars(env, ref[total], text[total]); (*env)->DeleteLocalRef(env, ref[total]); }
     if (who) (*env)->ReleaseStringUTFChars(env, passed, who);
 }
 FN(jint, event)(JNIEnv *env, jclass cls) { (void)env; (void)cls; return port_event(); }
-FN(jint, best)(JNIEnv *env, jclass cls) { (void)env; (void)cls; return port_best(); }
+FN(void, status)(JNIEnv *env, jclass cls, jint status) { (void)env; (void)cls; port_status(status); }
+FN(jint, best)(JNIEnv *env, jclass cls, jint mode) { (void)env; (void)cls; return port_best(mode); }
 FN(void, invited)(JNIEnv *env, jclass cls) { (void)env; (void)cls; port_invited(); }
 FN(void, width)(JNIEnv *env, jclass cls, jint w) { (void)env; (void)cls; port_width(w); }

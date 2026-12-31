@@ -35,11 +35,14 @@ int main(int argc, char **argv) {
         if (!strcmp(cmd, "step")) { state = PLAYING; tutorial_done = 0; sscanf(line, "%*s %d %d", &tut_step, &touch_mode); tut_timer = tut_flag = tut_caught = 0; hint = 0; continue; }
         if (!strcmp(cmd, "tut")) { tut_step = 4; tut_timer = tut_flag = tut_caught = 0; port_touch(strstr(line, "toque") != 0); continue; }
         if (!strcmp(cmd, "tap")) { int x, y; sscanf(line, "%*s %d %d", &x, &y); int r = port_tap(x, y); printf("tap %d,%d=%d ui=%d frog=%d mode=%d hat=%d sfx=%d music=%d state=%d\n", x, y, r, port_ui(), frog_color, mode, save.hat, !sfx_paused, !music_paused, pending_state); continue; }
-        if (!strcmp(cmd, "friends")) {       /* friends estado quem_passou|- [nome pontos]... (_ = espaco) */
+        if (!strncmp(cmd, "friends", 7)) {   /* friends = Endless, friendsF = Fases: estado quem_passou|- [nome pontos]... (_ = espaco) */
             static char nm[8][32]; const char *np[8]; int v[8], st, k = 0, at, use; char who[32];
             sscanf(line, "%*s %d %31s%n", &st, who, &at);
             while (k < 8 && sscanf(line + at, "%31s %d%n", nm[k], &v[k], &use) == 2) { for (char *c = nm[k]; *c; c++) if (*c == '_') *c = ' '; np[k] = nm[k]; k++; at += use; }
-            port_friends(st, k, np, v, who[0] == '-' ? "" : who); continue; }
+            if (st != FRIENDS_READY) port_status(st); else port_friends(cmd[7] ? MODE_STAGES : MODE_ENDLESS, k, np, v, who[0] == '-' ? "" : who);
+            continue; }
+        if (!strcmp(cmd, "bests")) { printf("bests fases=%d endless=%d\n", port_best(0), port_best(1)); continue; }
+        if (!strcmp(cmd, "stages")) { mode = MODE_STAGES; tutorial_done = 1; continue; }
         if (!strcmp(cmd, "pt")) { port_language(1); continue; }
         if (!strcmp(cmd, "hint")) { line[strcspn(line, "\r\n")] = 0; static char h[60]; snprintf(h, sizeof h, "%.59s", line + 5); show_hint(h, 60000); phase = PH_NORMAL; continue; }
         if (!strcmp(cmd, "check")) {      /* toda frase tem que caber na tela do jogo */
@@ -64,7 +67,7 @@ int main(int argc, char **argv) {
         if (!strcmp(cmd, "fuzz")) {
             int total, s, seen[6] = { 0 }, best = 0; sscanf(line, "%*s %d %d", &total, &s); srand(s); int k = 0;
             for (int i = 0; i < total; i++) { if (rand() % 7 == 0) k = rand() & rand() & 0x3FF; if (rand() % 3000 == 0) port_width(240 + rand() % 230); if (rand() % 40 == 0) port_tap(rand() % 260 - 10, rand() % 180 - 10);
-                if (rand() % 500 == 0) { const char *np[3] = { "FAST FROG 27 TOO LONG", "", "MOON" }; int v[3] = { rand() % 3000 - 100, rand(), rand() % 500 }; port_friends(rand() % 6, rand() % 4, np, v, rand() & 1 ? "MOON" : ""); }
+                if (rand() % 500 == 0) { const char *np[3] = { "FAST FROG 27 TOO LONG", "", "MOON" }; int v[3] = { rand() % 3000 - 100, rand(), rand() % 500 }; if (rand() % 3) port_friends(rand() & 1, rand() % 4, np, v, rand() & 1 ? "MOON" : ""); else port_status(rand() % 6); }
                 if (rand() % 5000 == 0) port_invited();
                 if (rand() % 900 == 0) port_back();
                 port_event(); port_frame(k, px, pcm); seen[state]++; if (stage > best) best = stage; }

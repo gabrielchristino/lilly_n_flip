@@ -22,10 +22,12 @@ int port_tap(int x, int y); /* toque em um ponto da tela do jogo (240x160, a par
 int port_back(void);        /* botao voltar: 1 = tratado, 0 = sair do app */
 /* Ranking de amigos. O app cuida da rede; o jogo desenha e pede as coisas por port_event (bits EV_*). */
 enum { FRIENDS_OFF, FRIENDS_BUSY, FRIENDS_SIGNED_OUT, FRIENDS_CONSENT, FRIENDS_READY, FRIENDS_ERROR };
-enum { EV_ON = 1, EV_OFF = 2, EV_SIGN_IN = 4, EV_CONSENT = 8, EV_INVITE = 16, EV_RANKING = 32, EV_REFRESH = 64, EV_ADD = 128, EV_BEST = 256 };
-/* Amigos sem o jogador, em qualquer ordem; who = quem acabou de passar o jogador, ou vazio. */
-void port_friends(int status, int n, const char *const *names, const int *scores, const char *who);
+enum { EV_ON = 1, EV_OFF = 2, EV_SIGN_IN = 4, EV_CONSENT = 8, EV_INVITE = 16, EV_RANKING = 32, EV_REFRESH = 64, EV_ADD = 128, EV_BEST = 256, EV_RANKING_STAGES = 512 };
+void port_status(int status);        /* esvazia as listas */
+/* Lista de um modo (0 = Fases, 1 = Endless) e estado READY. Amigos sem o jogador, em qualquer ordem;
+   who = quem acabou de passar o jogador, ou vazio (o aviso anterior fica ate ser visto). */
+void port_friends(int mode, int n, const char *const *names, const int *scores, const char *who);
 int port_event(void);       /* pedidos desde a ultima chamada */
-int port_best(void);        /* recorde do modo Endless */
+int port_best(int mode);    /* recorde do jogador; 0 = nenhum */
 void port_invited(void);    /* o app foi aberto por um link de amigo: pergunta no menu */
 #endif

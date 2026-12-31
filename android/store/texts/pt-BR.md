@@ -24,7 +24,7 @@ O QUE TEM NO JOGO
 SIMPLES E TRANQUILO
 • Sem anúncios e sem compras
 • Funciona sem internet
-• Não coleta nenhum dado
+• Ranking de amigos opcional, pelo Google Play Games: vem desligado e um adulto precisa ligar
 • Joga na tela ou com controle
 
-O jogo tem textos curtos em inglês, com um tutorial que ensina os comandos.
+O jogo está em português e inglês, com um tutorial que ensina os comandos.
