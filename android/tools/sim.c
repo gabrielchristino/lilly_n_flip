@@ -65,6 +65,10 @@ int main(int argc, char **argv) {
             screen = SC_NONE; printf("gates ruins=%d lugares=%d %d %d %d\n", bad, at[0], at[1], at[2], at[3]); continue; }
         if (!strcmp(cmd, "events")) { int e = port_event(); printf("events=%d screen=%d ui=%d\n", e, screen, port_ui()); continue; }
         if (!strcmp(cmd, "hats")) { save.unlocked = 0x7E; continue; }
+        if (!strcmp(cmd, "art")) {          /* cena do convite sem textos, para store/site/invite.png */
+            dma_copy(draw_page, background, SCREEN_W * SCREEN_H / 4); draw_pair(98);
+            for (int i = 0; i < VIEW_W * 160; i++) { int v = port_pal[view[0][i / VIEW_W * PORT_MAX_W + i % VIEW_W]]; for (int k = 0; k < 3; k++) px[i * 4 + k] = (v >> 5 * k & 31) * 255 / 31; }
+            ppm(argv[2], "art"); continue; }
         if (!strcmp(cmd, "highscore")) { state = NEW_HIGH_SCORE; score = 700; new_position = 2; initial_index = 0; over_unlock = 0; continue; }
         if (!strcmp(cmd, "icon")) {
             static const s8 ex[8] = { 0, 28, 40, 28, 0, -28, -40, -28 }, ey[8] = { -12, -9, 0, 9, 12, 9, 0, -9 };

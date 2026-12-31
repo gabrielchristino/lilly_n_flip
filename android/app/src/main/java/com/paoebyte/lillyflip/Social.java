@@ -116,6 +116,7 @@ final class Social {
 
     private void connect(boolean ask) {
         int id = ++round;
+        if (last < 0) game.friends(Core.FRIENDS_BUSY);      // o jogo abriu com o ranking ja ligado
         last = SystemClock.elapsedRealtime();
         if (ask) game.friends(Core.FRIENDS_BUSY);
         try {

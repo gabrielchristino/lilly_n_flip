@@ -2,22 +2,47 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<title>Lilly &amp; Flip</title>
-<style>body{font:18px/1.6 system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 20px;color:#eafbe4;background:#0b1836;text-align:center}h1{color:#7cc850;line-height:1.2}a.b{display:block;margin:16px 0;padding:16px;border-radius:14px;background:#7cc850;color:#0b1836;font-weight:700;text-decoration:none}a.s{background:none;color:#7cc850;border:2px solid #7cc850}p.n{font-size:15px;opacity:.8}</style>
+<title>Convite: Lilly &amp; Flip</title>
+<meta property="og:title" content="Lilly &amp; Flip: convite de amigo">
+<meta property="og:description" content="Alguém quer competir com você! Veja quem faz o maior recorde.">
+<meta property="og:image" content="https://gabrielchristino.github.io/lilly_n_flip/invite.png">
+<meta property="og:type" content="website">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#00102f;color:#5bff5b;font:700 17px/1.5 ui-monospace,"Cascadia Mono","Roboto Mono",Consolas,monospace;text-align:center;text-transform:uppercase}
+img{display:block;width:100%;height:clamp(210px,56vw,420px);object-fit:cover;image-rendering:pixelated}
+main{max-width:460px;margin:-28px auto 0;padding:0 16px 40px;position:relative}
+/* cantos cortados, como os paineis do jogo */
+.box,.b{--c:12px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.box{background:#2fe02f;padding:3px}
+.in{background:#00102f;padding:22px 18px 20px}
+.in,.b{--c:11px}
+.in{clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+h1{margin:0 0 6px;color:#ffff4a;font-size:23px;line-height:1.25;letter-spacing:1px}
+p{margin:0 0 14px}
+.b{display:block;margin:12px 0;padding:15px 10px;background:#52c82a;color:#00102f;text-decoration:none;letter-spacing:.5px}
+.b:hover{background:#6fe046}.b:focus-visible{background:#ffff4a}
+.s{background:#0a4fb8;color:#eafbe4}.s:hover{background:#1a68da}
+.n{margin:16px 0 0;color:#a9d8a4;font-size:14px;font-weight:400;text-transform:none}
+.n b{color:#ffff4a}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
-<h1>Lilly &amp; Flip</h1>
-<div id="pt"><p>Alguém quer disputar recordes com você!</p>
-<a class="b s" data-store>1. Instalar o jogo</a><a class="b" data-open>2. Aceitar o convite</a>
-<p class="n">Abra no celular Android. Se o jogo ainda não está instalado, instale e volte aqui. O jogo pede a ajuda de um adulto. Só adicione quem você conhece.</p></div>
-<div id="en" lang="en" hidden><p>Someone wants to compete with you!</p>
-<a class="b s" data-store>1. Install the game</a><a class="b" data-open>2. Accept the invite</a>
-<p class="n">Open this on an Android phone. If the game is not installed yet, install it and come back. The game asks for a grown-up's help. Only add people you know.</p></div>
+<img src="invite.png" alt="" width="1040" height="384">
+<main><div class="box"><div class="in">
+<div id="pt"><h1>Convite de amigo</h1><p>Alguém quer competir com você no Lilly &amp; Flip!</p>
+<a class="b" data-open>Aceitar o convite</a><a class="b s" data-store>Ainda não tenho o jogo</a>
+<p class="n">Abra no celular Android. Se for instalar agora, volte aqui depois e toque em Aceitar. Na primeira vez, o jogo pede a ajuda de um adulto. <b>Só aceite quem você conhece.</b></p></div>
+<div id="en" lang="en" hidden><h1>Friend invite</h1><p>Someone wants to compete with you in Lilly &amp; Flip!</p>
+<a class="b" data-open>Accept the invite</a><a class="b s" data-store>I don't have the game yet</a>
+<p class="n">Open this on an Android phone. If you install it now, come back here and tap Accept. The first time, the game asks for a grown-up's help. <b>Only accept people you know.</b></p></div>
+</div></div></main>
 <script>
 // O codigo vem depois do # e nunca e enviado ao servidor desta pagina.
 var id = (/^#p=([A-Za-z0-9_-]{4,64})$/.exec(location.hash) || [])[1];
 var store = "https://play.google.com/store/apps/details?id=com.paoebyte.lillyflip";
-if (!/^pt/i.test(navigator.language)) { document.getElementById("pt").hidden = true; document.getElementById("en").hidden = false; document.documentElement.lang = "en"; }
+if (!/^pt/i.test(navigator.language)) { document.getElementById("pt").hidden = true; document.getElementById("en").hidden = false; document.documentElement.lang = "en"; document.title = "Invite: Lilly & Flip"; }
 document.querySelectorAll("[data-store]").forEach(function (a) { a.href = store; });
 document.querySelectorAll("[data-open]").forEach(function (a) {
   if (id) a.href = "intent://friend?p=" + id + "#Intent;scheme=lillyflip;package=com.paoebyte.lillyflip;S.browser_fallback_url=" + encodeURIComponent(store) + ";end";

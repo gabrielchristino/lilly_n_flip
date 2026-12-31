@@ -8,7 +8,7 @@ static Friend friends[2][MAX_FRIENDS];
 static int friend_count[2], friend_status = FRIENDS_OFF, list_mode;
 static char news[2][NAME_LEN + 1];                   /* quem passou o jogador desde a ultima visita */
 static int events;
-enum { SC_NONE, SC_LIST, SC_GATE };
+enum { SC_NONE, SC_LIST, SC_GATE, SC_INVITE };
 static int screen, gate_for, gate_a, gate_b, gate_errors, invited, gate_answer[4];
 static int best_before, last_score, passed_timer, passed_any;   /* disputa durante a partida */
 static char passed_name[NAME_LEN + 1];
@@ -64,7 +64,7 @@ int port_event(void) { int e = events; events = 0; return e; }
 int port_best(int m) { return m == MODE_ENDLESS ? save.endless_best : stages_best; }
 void port_invited(void) { invited = 1; }
 
-static void open_gate(int act) {                     /* convites e login so com um adulto */
+static void open_gate(int act) {                     /* um adulto liga o ranking; depois disso a conta nao volta */
     screen = SC_GATE; gate_for = act;
     gate_a = 6 + rnd(4); gate_b = 6 + rnd(4);
     /* quatro respostas: a certa em um lugar qualquer e tres dos quatro erros proximos */
@@ -83,7 +83,7 @@ static const char *next_friend(int m, int points, int *gap) {      /* o amigo ma
 }
 
 /* --- botoes: a mesma lista desenha e recebe o toque --- */
-enum { AC_BACK = 1, AC_ON, AC_OFF, AC_SIGN_IN, AC_CONSENT, AC_INVITE, AC_RANKING, AC_RETRY, AC_STAGES, AC_ENDLESS, AC_ANSWER };
+enum { AC_BACK = 1, AC_ON, AC_OFF, AC_SIGN_IN, AC_CONSENT, AC_INVITE, AC_RANKING, AC_RETRY, AC_STAGES, AC_ENDLESS, AC_ACCEPT, AC_ANSWER };
 typedef struct { int x0, y0, x1, y1; const char *s; int act; } Button;
 static int friend_buttons(Button *b) {
     static char answer[4][4];
@@ -94,6 +94,11 @@ static int friend_buttons(Button *b) {
             b[n++] = (Button){ 22 + i * 50, 94, 68 + i * 50, 122, answer[i], AC_ANSWER + i };
         }
         b[n++] = (Button){ 72, 133, 168, 151, "BACK", AC_BACK };
+        return n;
+    }
+    if (screen == SC_INVITE) {
+        b[n++] = (Button){ 22, 130, 118, 150, "ACCEPT", AC_ACCEPT };
+        b[n++] = (Button){ 122, 130, 218, 150, "NOT NOW", AC_BACK };
         return n;
     }
     if (friend_status == FRIENDS_READY) {
@@ -114,7 +119,7 @@ static int friend_buttons(Button *b) {
 static void gate_tap(int i) {
     if (gate_answer[i] == gate_a * gate_b) {
         gate_errors = 0; screen = SC_LIST;
-        events |= gate_for == AC_ON ? EV_ON : gate_for == AC_INVITE ? EV_INVITE : EV_ADD;
+        events |= gate_for == AC_ON ? EV_ON : EV_ADD;
     } else if (++gate_errors >= 2) { gate_errors = 0; screen = SC_NONE; }
     else open_gate(gate_for);
 }
@@ -124,7 +129,12 @@ static int friends_tap(int x, int y) {
     for (int i = 0; i < n; i++) if (x >= b[i].x0 - 2 && x < b[i].x1 + 3 && y >= b[i].y0 - 2 && y < b[i].y1 + 3) {
         switch (b[i].act) {
         case AC_BACK: gate_errors = 0; screen = SC_NONE; break;
-        case AC_ON: case AC_INVITE: gate_errors = 0; open_gate(b[i].act); break;
+        case AC_ON: gate_errors = 0; open_gate(AC_ON); break;
+        case AC_INVITE: events |= EV_INVITE; break;
+        case AC_ACCEPT:
+            gate_errors = 0;
+            if (friend_status == FRIENDS_OFF) open_gate(AC_ACCEPT); else { screen = SC_LIST; events |= EV_ADD; }
+            break;
         case AC_OFF: events |= EV_OFF; break;
         case AC_SIGN_IN: events |= EV_SIGN_IN; break;
         case AC_CONSENT: events |= EV_CONSENT; break;
@@ -143,7 +153,7 @@ static int friends_tap(int x, int y) {
 static void friends_step(void) {
     static int was;
     if (state != MENU || fade_state == 1) screen = SC_NONE;
-    else if (invited && !fade_state && screen != SC_GATE) { invited = gate_errors = 0; open_gate(0); }
+    else if (invited && !fade_state && screen != SC_GATE) { invited = 0; screen = SC_INVITE; }
     if (state == PLAYING) {
         const Friend *f = friends[mode];
         if (was != PLAYING || score < last_score) { best_before = port_best(mode); passed_timer = passed_any = last_score = 0; }
@@ -193,6 +203,18 @@ static void draw_ranking(void) {
     else if (gap_text(s, list_mode, best, " POINTS TO PASS ")) mid(120, 118, s, 251);
     else mid(120, 118, "YOU ARE IN THE LEAD!", 251);
 }
+static void draw_heart(int x, int y, int c) {        /* 14x12 */
+    static const u8 heart[6] = { 0x36, 0x7F, 0x7F, 0x3E, 0x1C, 0x08 };
+    for (int r = 0; r < 6; r++) for (int b = 0; b < 7; b++) if (heart[r] >> b & 1) fill(x + b * 2, y + r * 2, x + b * 2 + 2, y + r * 2 + 2, c);
+}
+static void draw_pair(int y) {                       /* Flip e Lilly frente a frente, cada um na sua folha */
+    static const s8 ex[8] = { 0, 28, 40, 28, 0, -28, -40, -28 }, ey[8] = { -12, -9, 0, 9, 12, 9, 0, -9 };
+    int bob = fsin(ticks * 3) * 2 >> 16;             /* cenario em 320x213; o coracao em pixels da tela */
+    draw_pad(98, y + bob, ex, ey, 0, 5, 0); draw_pad(222, y - bob, ex, ey, 0, 5, 0);
+    draw_frog_ex(0, HAT_NONE, 4 * 98, 4 * (y - 13 + bob), 192, 192, 1, 0, 1, 0);
+    draw_frog_ex(1, HAT_NONE, 4 * 222, 4 * (y - 13 - bob), 192, 192, -1, 0, -1, 0);
+    draw_heart(113, y * 3 / 4 - 30 - ((ticks / 20) & 1), 239);
+}
 static void draw_friends(void) {
     static const char *const help[][3] = {
         { "SEE YOUR FRIENDS' BEST SCORES", "AND TRY TO BEAT THEM!", "USES GOOGLE PLAY GAMES" },
@@ -203,14 +225,19 @@ static void draw_friends(void) {
         { "COULD NOT OPEN PLAY GAMES", "CHECK THE CONNECTION", "" } };
     Button b[12];
     dma_copy(draw_page, background, SCREEN_W * SCREEN_H / 4);
-    frame(12, 4, 228, 156, 252, 240);
-    if (screen == SC_GATE) {
+    if (screen != SC_INVITE) frame(12, 4, 228, 156, 252, 240);
+    if (screen == SC_INVITE) {
+        frame(66, 6, 174, 22, 252, 240);
+        mid(120, 11, "FRIEND INVITE", (ticks / 16) & 1 ? 251 : 252);
+        draw_pair(98);
+        frame(12, 90, 228, 156, 252, 240);
+        mid(120, 95, "SOMEONE WANTS TO COMPETE WITH YOU!", 252);
+        mid(120, 106, "SEE WHO GETS THE BEST SCORE", 245);
+        mid(120, 117, "ONLY ACCEPT PEOPLE YOU KNOW", 251);
+    } else if (screen == SC_GATE) {
         char s[24];
-        const char *title = gate_for == AC_ON ? "TURN ON THE FRIENDS RANKING" : gate_for == AC_INVITE ? "INVITE A FRIEND" : "FRIEND INVITE";
-        const char *l1 = gate_for == AC_ON ? "FRIENDS WILL SEE YOUR PLAY" : gate_for == AC_INVITE ? "ANYONE WITH YOUR LINK SEES" : "SOMEONE SENT YOU A LINK";
-        const char *l2 = gate_for == AC_ON ? "GAMES NAME AND BEST SCORES" : gate_for == AC_INVITE ? "YOUR PLAY GAMES NAME" : "TO BECOME FRIENDS";
-        mid(120, 10, title, 252);
-        mid(120, 21, l1, 245); mid(120, 30, l2, 245);
+        mid(120, 10, "TURN ON THE FRIENDS RANKING", 252);
+        mid(120, 21, "FRIENDS WILL SEE YOUR PLAY", 245); mid(120, 30, "GAMES NAME AND BEST SCORES", 245);
         mid(120, 40, "ONLY ADD PEOPLE YOU KNOW", 245);
         /* a conta diz para quem e e o que fazer */
         if (gate_errors) mid(120, 54, "WRONG! TRY THIS ONE", (ticks / 16) & 1 ? 239 : 251);

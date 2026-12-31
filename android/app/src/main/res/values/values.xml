@@ -8,8 +8,8 @@
     <string name="play_games_error">Could not open Google Play Games.</string>
     <string name="invite_pt">Consegue passar o meu recorde no Lilly &amp; Flip? %1$s</string>
     <string name="play_games_error_pt">Não foi possível abrir o Google Play Games.</string>
-    <string name="sign_in_error">Could not sign in to Google Play Games. Check your connection and try again.</string>
-    <string name="sign_in_error_pt">Não foi possível entrar no Google Play Games. Confira a internet e tente de novo.</string>
+    <string name="sign_in_error">Could not sign in. Open the Google Play Games app, check that your profile and account are right, and try again.</string>
+    <string name="sign_in_error_pt">Não foi possível entrar. Abra o app Google Play Games, veja se o perfil e a conta estão certos e tente de novo.</string>
     <color name="icon_background">#183060</color>
     <style name="Game" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
