@@ -43,6 +43,7 @@ final class Social {
     private String inviter;                     // quem mandou o link que abriu o jogo
     private boolean adding;                     // o adulto aceitou, falta entrar na conta
     private boolean visible;
+    private boolean asking;                     // entrar assim que a tela voltar (ver connect)
     private int round;                          // descarta respostas de pedidos antigos
     private long last = -600000;
 
@@ -50,6 +51,13 @@ final class Social {
         this.activity = activity;
         this.game = game;
         prefs = activity.getSharedPreferences("friends", Context.MODE_PRIVATE);
+        if (on()) start();                      // antes do onStart, para o SDK ver a tela abrir
+    }
+
+    private void start() {
+        if (started) return;
+        try { PlayGamesSdk.initialize(activity.getApplicationContext()); started = true; }
+        catch (RuntimeException e) { Log.w(TAG, "play games", e); }
     }
 
     private boolean on() { return prefs.getBoolean(ON, false); }
@@ -58,7 +66,8 @@ final class Social {
 
     void resume() {
         visible = true;
-        if (on() && SystemClock.elapsedRealtime() - last > 60000) connect(false);
+        if (asking) { asking = false; if (on()) connect(true); }
+        else if (on() && SystemClock.elapsedRealtime() - last > 60000) connect(false);
     }
 
     void pause() { visible = false; }
@@ -97,7 +106,7 @@ final class Social {
 
     private void turnOff() {
         round++;
-        adding = false; inviter = null; consent = null;
+        adding = asking = false; inviter = null; consent = null;
         prefs.edit().clear().apply();
         game.friends(Core.FRIENDS_OFF);
     }
@@ -107,14 +116,25 @@ final class Social {
         last = SystemClock.elapsedRealtime();
         if (ask) game.friends(Core.FRIENDS_BUSY);
         try {
-            if (!started) { PlayGamesSdk.initialize(activity.getApplicationContext()); started = true; }
+            if (!started) {
+                // O SDK so abre a janela de entrada se tiver visto a tela do jogo abrir ou voltar. Ligado com o
+                // jogo ja aberto, ele nao viu: Relay passa na frente e sai, e resume() continua daqui.
+                start();
+                if (started) { asking = true; activity.startActivity(new Intent(activity, Relay.class)); }
+                else fail(null);
+                return;
+            }
             PlayGames.getGamesSignInClient(activity).isAuthenticated().addOnCompleteListener(t -> {
                 if (stale(id)) return;
                 if (t.isSuccessful() && t.getResult().isAuthenticated()) signedIn(id);
                 else if (ask) PlayGames.getGamesSignInClient(activity).signIn().addOnCompleteListener(s -> {
                     if (stale(id)) return;
                     if (s.isSuccessful() && s.getResult().isAuthenticated()) signedIn(id);
-                    else game.friends(Core.FRIENDS_SIGNED_OUT);
+                    else {
+                        Log.w(TAG, "play games sign-in", s.getException());
+                        game.friends(Core.FRIENDS_SIGNED_OUT);
+                        Toast.makeText(activity, game.portuguese() ? R.string.sign_in_error_pt : R.string.sign_in_error, Toast.LENGTH_LONG).show();
+                    }
                 });
                 else game.friends(Core.FRIENDS_SIGNED_OUT);
             });

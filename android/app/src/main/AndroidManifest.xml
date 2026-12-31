@@ -36,5 +36,6 @@
                 <data android:scheme="lillyflip" android:host="friend" />
             </intent-filter>
         </activity>
+        <activity android:name=".Relay" android:exported="false" android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>
